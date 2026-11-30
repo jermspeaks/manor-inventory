@@ -7,6 +7,8 @@
 		"nodejs_compat"
 	],
 	// Custom domain only: no workers.dev or preview URLs.
+	// Bundle floor-plan SVGs as text.
+	"rules": [{ "type": "Text", "globs": ["**/*.svg"], "fallthrough": true }],
 	"workers_dev": false,
 	"preview_urls": false,
 	"routes": [

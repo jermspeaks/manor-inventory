@@ -4,7 +4,7 @@ Domain: [spec.md](spec.md). Design: [architecture.md](architecture.md). Each pha
 
 ## Status
 
-Phases 0 and 1 are done (2026-11-29). The D1 database, private R2 bucket, Access application and Worker are created and deployed at `manor.05152024.xyz` (Access answers with a login redirect; the remote database has the 16 seeded rooms). Floor-plan SVGs and the room seed exist early (first floor traced, second floor guessed); Phase 3 wires them into the UI. Phase 2 (items and categories, no photos) is built locally and not yet deployed. Next: Phase 3.
+Phases 0 and 1 are done (2026-11-29). The D1 database, private R2 bucket, Access application and Worker are created and deployed at `manor.05152024.xyz` (Access answers with a login redirect; the remote database has the 16 seeded rooms). Floor-plan SVGs and the room seed exist early (first floor traced, second floor guessed); Phase 3 wires them into the UI. Phase 2 (items and categories) is deployed. Phase 3 (floor plan home screen) is built locally and not yet deployed. Next: Phase 4 (photos), after deciding how Discovery.md's storage vs decoration split affects the model.
 
 ## Phase 0: Decisions and cloud setup (S)
 - Resolve the remaining open questions in the spec (which staircase is which, second-floor sketch).
@@ -20,7 +20,7 @@ Phases 0 and 1 are done (2026-11-29). The D1 database, private R2 bucket, Access
 - `repo/`: items, rooms, categories. Create, view `/i/:code`, edit, delete, list with room and category filters and pagination.
 - Categories CRUD with many-to-many assignment; delete confirm shows affected count.
 
-## Phase 3: Floor plans (M to L)
+## Phase 3: Floor plans (M to L) - done
 - Floor-plan SVGs already exist (`first.svg` traced, `second.svg` a guess, `basement.svg`); refine with the owner's second-floor sketch.
 - Home page tabs, inlined SVG with room counts, tap to list a room's items, highlight on the item page.
 - Test: every seeded room slug has a matching SVG id and vice versa.

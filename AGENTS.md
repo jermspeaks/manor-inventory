@@ -4,6 +4,8 @@ Private house inventory for two users. Items have a name, description, one WebP 
 
 Read first: `docs/spec.md` (domain and rules), `docs/architecture.md` (design), `docs/plan.md` (roadmap). Also `docs/free-tier.md`, `docs/operations.md` (Cloudflare setup, not yet run) `docs/colors.md` (the palette) and `docs/design.md` (UI guidance: mobile first, blue-light-friendly dark mode, so keep dark colors warm). The sibling project `~/projects/catalogged` (Rust) is the model for the operating approach: Access JWT check, cache purging, e2e setup, wrangler config.
 
+**Owner's notes:** ideas and wanted features go in `docs/Discovery.md`; bugs go in `docs/issues.md`. Read both at the start of a session, and when the owner reports something, record it there rather than building it unasked. Discovery entries often hint at domain changes (for example, storage space vs decoration space), so raise them before the next phase touches that area.
+
 ## Stack
 
 TypeScript, Cloudflare Workers, Hono with `hono/jsx` SSR, D1, R2, zod, `qrcode`, `jose`, Vitest, Playwright. Browser converts photos to WebP.

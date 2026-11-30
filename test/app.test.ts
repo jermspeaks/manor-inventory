@@ -33,7 +33,7 @@ describe("access", () => {
   it("allows the dev bypass", async () => {
     const res = await app.request("/", {}, dev);
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain("dev@localhost");
+    expect(await res.text()).toContain("First floor");
   });
 });
 

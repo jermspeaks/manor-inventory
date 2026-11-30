@@ -9,7 +9,7 @@ import { PAGE_SIZE, createItem, deleteItem, getItem, listItems, updateItem } fro
 import { listRooms } from "../repo/rooms";
 import { Layout } from "./layout";
 
-const FLOOR_LABEL: Record<string, string> = { basement: "Basement", first: "First floor", second: "Second floor" };
+export const FLOOR_LABEL: Record<string, string> = { basement: "Basement", first: "First floor", second: "Second floor" };
 
 interface FormValues {
   name: string;
@@ -271,7 +271,8 @@ items.get("/i/:code", async (c) => {
       <dl>
         <dt>Room</dt>
         <dd>
-          {FLOOR_LABEL[item.floor]} · <a href={`/items?room=${item.room_slug}`}>{item.room_name}</a>
+          {FLOOR_LABEL[item.floor]} · <a href={`/items?room=${item.room_slug}`}>{item.room_name}</a>{" "}
+          <a class="chip" href={`/?room=${item.room_slug}`}>Show on floor plan</a>
         </dd>
         {item.spot && (<><dt>Spot</dt><dd>{item.spot}</dd></>)}
         <dt>Categories</dt>

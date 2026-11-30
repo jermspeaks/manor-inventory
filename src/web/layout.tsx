@@ -34,6 +34,18 @@ dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; }
 dt { font-weight: 600; }
 dd { margin: 0; }
 .pre { white-space: pre-wrap; }
+.tabs { display: flex; gap: .5rem; margin-bottom: 1rem; }
+.tabs a { flex: 1; text-align: center; padding: .6rem; border: 1px solid var(--accent); border-radius: .4rem; text-decoration: none; font-weight: 600; }
+.tabs a[aria-current=page] { background: var(--accent); color: var(--bg); }
+.floorplan { width: 100%; max-width: 30rem; height: auto; display: block; margin: 0 auto; }
+.floorplan .room { cursor: pointer; }
+.floorplan .room rect { fill: transparent; stroke: var(--fg); stroke-width: 4; }
+.floorplan .room.has rect { fill: color-mix(in srgb, var(--hl) 40%, transparent); }
+.floorplan .room.hl rect { stroke: var(--accent); stroke-width: 9; fill: color-mix(in srgb, var(--sand) 55%, transparent); }
+.floorplan .room:hover rect, .floorplan .room:focus rect { stroke: var(--accent); }
+.floorplan text { fill: var(--fg); font: 600 24px system-ui, sans-serif; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+.floorplan text.count { font-weight: 400; font-size: 20px; opacity: .8; }
+.floorplan .room.empty text.count { opacity: .5; }
 `;
 
 export function Layout(props: { title: string; children?: Child }) {
