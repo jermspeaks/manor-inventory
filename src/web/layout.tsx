@@ -14,6 +14,26 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system
 header { display: flex; gap: 1rem; align-items: center; padding: .75rem 1rem; border-bottom: 2px solid var(--muted); }
 header a { color: var(--accent); font-weight: 600; text-decoration: none; }
 main { max-width: 56rem; margin: 0 auto; padding: 1rem; }
+h1 { margin: .25rem 0 1rem; font-size: 1.5rem; }
+a { color: var(--accent); }
+.muted { opacity: .75; font-size: .9rem; }
+.row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.card { display: block; padding: .75rem 1rem; margin: 0 0 .5rem; border: 1px solid var(--muted); border-radius: .5rem; text-decoration: none; color: inherit; }
+.card strong { color: var(--accent); }
+label { display: block; font-weight: 600; margin: .75rem 0 .25rem; }
+input[type=text], input[type=search], select, textarea { width: 100%; padding: .6rem; font: inherit; color: inherit; background: transparent; border: 1px solid var(--muted); border-radius: .4rem; }
+textarea { min-height: 7rem; }
+.btn { display: inline-block; padding: .6rem 1rem; font: inherit; font-weight: 600; color: var(--bg); background: var(--accent); border: 0; border-radius: .4rem; text-decoration: none; cursor: pointer; }
+.btn.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+.btn.danger { background: var(--fg); }
+.err { color: var(--fg); background: var(--hl); padding: .5rem .75rem; border-radius: .4rem; margin: .5rem 0; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chips label { display: inline-flex; gap: .35rem; align-items: center; margin: 0; padding: .35rem .6rem; border: 1px solid var(--muted); border-radius: 2rem; font-weight: 400; }
+.chip { display: inline-block; padding: .1rem .6rem; border: 1px solid var(--muted); border-radius: 2rem; font-size: .85rem; text-decoration: none; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; }
+dt { font-weight: 600; }
+dd { margin: 0; }
+.pre { white-space: pre-wrap; }
 `;
 
 export function Layout(props: { title: string; children?: Child }) {
@@ -30,6 +50,7 @@ export function Layout(props: { title: string; children?: Child }) {
           <a href="/">Manor</a>
           <a href="/items">Items</a>
           <a href="/categories">Categories</a>
+          <a href="/new">+ Add item</a>
         </header>
         <main>{props.children}</main>
       </body>
