@@ -177,6 +177,17 @@ export async function listItems(db: D1Database, f: ItemFilters): Promise<ItemPag
   return { items: results.slice(0, PAGE_SIZE), page, hasNext: results.length > PAGE_SIZE };
 }
 
+/** The given items, by name, for printing labels. At most MAX_BULK (D1's 100-parameter limit). */
+export async function getItemsByCodes(db: D1Database, codes: string[]): Promise<ItemSummary[]> {
+  const unique = [...new Set(codes)].slice(0, MAX_BULK);
+  if (unique.length === 0) return [];
+  const { results } = await db
+    .prepare(`SELECT ${SUMMARY_COLUMNS} FROM ${SUMMARY_FROM} WHERE i.code IN (${unique.map(() => "?").join(",")}) ORDER BY i.name COLLATE NOCASE, i.id`)
+    .bind(...unique)
+    .all<ItemSummary>();
+  return results;
+}
+
 export interface BulkResult {
   /** Items whose state now matches the request. */
   changed: number;

@@ -43,6 +43,23 @@ label.check { display: flex; gap: .5rem; align-items: center; font-weight: 400; 
 .pickrow input { margin-top: 1.1rem; width: 1.2rem; height: 1.2rem; }
 .pickrow .card { flex: 1; }
 .bulkbar { margin-bottom: .5rem; }
+.qrbox { display: inline-block; background: #fff; padding: .25rem; border-radius: .4rem; margin: 0; line-height: 0; }
+/* Labels are always black on white and sized in inches so they print at a predictable size. */
+.labels { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(var(--lw, 2.5in), max-content)); }
+.labels.single { display: block; }
+.label { background: #fff; color: #000; border: 1px dashed #777; padding: .1in; display: flex; flex-direction: column; gap: .05in; break-inside: avoid; page-break-inside: avoid; }
+.label .qr { display: block; width: 100%; height: auto; }
+.label .ltext { display: flex; flex-direction: column; line-height: 1.15; overflow-wrap: anywhere; }
+.label .ltext code { font-size: .7em; opacity: .75; }
+.label.sm { width: 1.75in; font-size: 9pt; } .label.md { width: 2.5in; font-size: 11pt; } .label.lg { width: 3.5in; font-size: 14pt; }
+.labels:has(.sm) { --lw: 1.75in; } .labels:has(.lg) { --lw: 3.5in; }
+@media print {
+  header, .noprint { display: none !important; }
+  body { background: #fff; color: #000; }
+  main { max-width: none; padding: 0; }
+  .label { border: 1px dashed #aaa; }
+  @page { margin: .4in; }
+}
 .photo { display: block; max-width: 100%; max-height: 28rem; margin: .5rem 0; border-radius: .5rem; border: 1px solid var(--muted); }
 .card.withthumb { display: flex; gap: .75rem; align-items: center; }
 .thumb { flex: none; width: 64px; height: 64px; object-fit: cover; border-radius: .4rem; background: var(--muted); }

@@ -22,3 +22,7 @@ npm run dev
 ## Backups
 
 `/export.json` (later phase) plus D1 Time Travel (`npx wrangler d1 time-travel info manor-inventory`). Photos live in R2 and are not versioned; the export lists their keys.
+
+## Printed labels and the domain
+
+Every QR label encodes `https://manor.05152024.xyz/i/<code>`. Item codes never change, but the host is baked into each printed label. If the domain ever has to change, keep `manor.05152024.xyz` working (a redirect to the new host that preserves the path) for as long as old labels are in use. Reprinting is the only other fix.

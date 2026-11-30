@@ -4,7 +4,7 @@ Domain: [spec.md](spec.md). Design: [architecture.md](architecture.md). Each pha
 
 ## Status
 
-Phases 0 to 3b are done and deployed at `manor.05152024.xyz` (items, categories, floor plans, storage and display places, bulk put-away, outdoor rooms). **Phase 4 (photos) is built and tested locally, not yet deployed.** It needs no database migration (`photo_key` already exists). Next: Phase 5 (QR and labels).
+Phases 0 to 4 are done and deployed at `manor.05152024.xyz` (items, categories, floor plans, storage and display places, bulk put-away, photos). **Phase 5 (QR and labels) is built and tested locally, not yet deployed.** It needs no migration. Left for you: print one real label and scan it with a phone (the last item under Phase 5). Next: Phase 6 (search, holiday view, export).
 
 ## Phase 0: Decisions and cloud setup (S)
 - Resolve the remaining open questions in the spec (which staircase is which, second-floor sketch).
@@ -35,9 +35,10 @@ Phases 0 to 3b are done and deployed at `manor.05152024.xyz` (items, categories,
 - Browser WebP conversion (up to 1600 px, quality stepped down to fit 280 KB) plus a 240 px thumbnail, with a clear message when the browser cannot encode WebP. Verified in headless Chrome: a 12 MB noisy test image became a 1600 by 1200 WebP of 253 KB and an 8 KB thumbnail.
 - Upload validation (size, then magic bytes), R2 write after everything else validates, rollback on failure, replace/remove/delete cleanup; `/photos/:name` with immutable caching; thumbnails in the item list.
 
-## Phase 5: QR and labels (M)
+## Phase 5: QR and labels (M) - done locally
 - QR SVG endpoint, QR on the item page, printable label, print sheet for a filtered list.
-- Test: decode the generated QR in a unit test; scan a real printed label on a phone.
+- Tests decode the generated QR with an independent reader (jsQR). In headless Chrome the QR was read back from rendered pixels at all three label sizes, from the item page and from a selection sheet, and print mode hides the header and toolbar.
+- **Still to do by hand:** print a label on real paper and scan it with your phone.
 
 ## Phase 6: Search, holiday view, export (S)
 - Search by name and description (`LIKE` is fine at this size), sort options, holiday category filter, `/export.json`.

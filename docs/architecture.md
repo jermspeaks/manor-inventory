@@ -12,7 +12,7 @@ TypeScript on Cloudflare Workers: server-rendered HTML, D1 for data, R2 for phot
 | Data | D1 (SQLite) | Plain prepared statements via a thin repository layer; migrations with `wrangler d1 migrations` |
 | Validation | `zod` | One schema per command, shared by form parsing and tests |
 | Images | R2, WebP only | Browser converts via canvas `toBlob('image/webp')`; the Worker validates magic bytes and size, never encodes |
-| QR | `qrcode` (npm) generating SVG strings | Pure JS, no canvas; cheap, and cached at the edge |
+| QR | `qrcode` (npm) used only for its module matrix (`QRCode.create`); our own renderer (`src/domain/qr.ts`) draws a black-on-white SVG | About 0.4 ms per code. Pure JS, bundles for Workers (68 KiB with Hono excluded) |
 | Floor plans | Hand-authored SVG per floor, bundled as text modules | Each room is a `<path>` or `<rect>` with `id="room-<slug>"` |
 | Auth | Cloudflare Access plus JWT verification in the Worker (`jose`) | Fails closed unless `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are set |
 | Tests | Vitest with `@cloudflare/vitest-plugin` (the renamed pool package); Playwright for e2e | |
@@ -104,7 +104,8 @@ Each floor has an SVG whose room shapes carry `id="room-<slug>"`. The server inl
 | `GET/POST /categories/:id/state` | Confirm and apply put-all-away or put-all-out for a category |
 | `GET /i/:code` | Item page (QR landing) |
 | `GET /i/:code/qr.svg` | QR code encoding `https://<host>/i/:code` |
-| `GET /i/:code/label` | Printable label; `GET /labels?...` print sheet |
+| `GET /i/:code/label` | Printable label (`?size=sm\|md\|lg`) |
+| `GET /labels` | Print sheet for the list's filters (same as `/items`, paginated) or for `code=` (repeated, up to 80) |
 | `GET /new`, `POST /items` | Create (multipart: fields plus WebP blob) |
 | `GET /i/:code/edit`, `POST /i/:code` | Edit |
 | `POST /i/:code/delete` | Delete item and photo |
@@ -119,6 +120,8 @@ Items are addressed by `code`, so the QR URL is the canonical URL.
 **Add item with photo.** When a photo is chosen, `photoClient.ts` (inline script on the form) decodes it with `createImageBitmap`, draws it to a canvas at most 1600 px on the long edge and calls `toBlob('image/webp', q)`, stepping quality (0.8 down to 0.5) and size (1600, 1200, 900 px) until it is at most 280 KB. It also makes a 240 px thumbnail at quality 0.7 (about 8 KB). Both replace the form's file inputs (`photo`, `thumb`) using `DataTransfer`, so the form posts as a normal `multipart/form-data` form. The Worker validates the item first, then both files (size checked before reading the bytes, then `RIFF....WEBP` magic bytes; caps 300 KB and 40 KB), and only then writes R2 objects `items/<code>-<rand8>.webp` and `items/<code>-<rand8>-t.webp` and inserts the row with `photo_key` (the name without the `items/` prefix; the thumbnail key is derived by `thumbKey()`). If the insert fails the objects are deleted, so a rejected form never leaves orphan files. A browser that cannot encode WebP shows a message and no file is sent; without JavaScript the server rejects the upload with a clear error.
 
 **Scan a label.** The phone camera opens `/i/<code>`. Access either has a session or prompts once; the Worker verifies the JWT and renders the item with a link to its room on the plan.
+
+**Print labels.** Each label is an `<img>` pointing at `/i/:code/qr.svg`, not an inline SVG: generating a code costs about 0.4 ms of CPU, so 40 inline codes would pass the free plan's 10 ms limit, while 40 separate image requests each stay tiny and the browser caches them. The QR encodes `https://<host>/i/<code>`, where the origin is taken from the request but forced to https for any real host (a printed label cannot be reprinted; only localhost keeps http). Labels are black on white in every theme (scanners need contrast), sized in inches (small 1.75, medium 2.5, large 3.5), and the Print button waits for the images to load. `@media print` hides the header and toolbar. Selecting items in the list and choosing "Print labels for selected" is a plain GET to `/labels` with the checked `code` values.
 
 **Put a category away.** On Categories, "Put all away" opens a confirm page that counts the items that are out; the POST runs one `UPDATE` over the category's items and redirects to the item list with a notice. "Put all out" does the same but only for items that have a display place and reports the rest as skipped.
 

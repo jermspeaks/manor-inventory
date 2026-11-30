@@ -22,3 +22,4 @@ R2 is the only place a bill can appear. Two users make request limits irrelevant
 4. Paginate and `LIMIT` every list; index every filter. D1 bills rows scanned.
 5. Do not re-upload photos in loops (each write is a Class A op).
 6. Set an R2 billing alert (see operations.md).
+7. QR codes cost about 0.4 ms of CPU each, so label sheets load each code as its own cacheable image (`/i/:code/qr.svg`, immutable) and never generate many codes in one request.

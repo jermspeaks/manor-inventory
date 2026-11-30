@@ -16,10 +16,10 @@ import {
   listItems,
   setDisplayed,
   updateItem,
-  type RoomMatch,
 } from "../repo/items";
 import { deletePhotos, putPhotos } from "../repo/photos";
 import { listRooms } from "../repo/rooms";
+import { parseItemFilters } from "./filters";
 import { Layout } from "./layout";
 import { photoClientScript } from "./photoClient";
 import { readPhotoUpload } from "./photoUpload";
@@ -226,15 +226,7 @@ function noticeText(raw: string | undefined): string | null {
 export const items = new Hono<AppEnv>();
 
 items.get("/items", async (c) => {
-  const q = c.req.query();
-  const url = new URL(c.req.url);
-  const categoryIds = url.searchParams.getAll("category").map(Number).filter((n) => Number.isInteger(n) && n > 0);
-  const sort = q.sort === "name" ? "name" : "updated";
-  const page = Math.max(1, Math.floor(Number(q.page) || 1));
-  const room = q.room || undefined;
-  const at: RoomMatch = (["now", "storage", "display", "any"] as const).find((v) => v === q.at) ?? "any";
-  const state = q.state === "out" || q.state === "stored" ? q.state : undefined;
-  const search = (q.q ?? "").trim().slice(0, 100) || undefined;
+  const { q, categoryIds, sort, page, room, at, state, search } = parseItemFilters(c.req.url);
 
   const [result, rooms, categories] = await Promise.all([
     listItems(c.env.DB, { room, at, state, categoryIds, q: search, sort, page }),
@@ -317,6 +309,7 @@ items.get("/items", async (c) => {
             <label class="check"><input type="checkbox" id="select-all" /> Select all</label>
             <button class="btn secondary" type="submit" name="action" value="away">Put away selected</button>
             <button class="btn secondary" type="submit" name="action" value="out">Put out selected</button>
+            <button class="btn secondary" type="submit" formaction="/labels" formmethod="get">Print labels for selected</button>
           </div>
           {result.items.map((it) => {
             const place = currentPlace(it);
@@ -350,6 +343,7 @@ items.get("/items", async (c) => {
       )}
 
       <p class="row">
+        {result.items.length > 0 && <a class="btn secondary" href={`/labels${query(result.page) ? `?${query(result.page)}` : ""}`}>Print labels for this page</a>}
         {result.page > 1 && <a class="btn secondary" href={link(result.page - 1)}>← Previous</a>}
         {result.hasNext && <a class="btn secondary" href={link(result.page + 1)}>Next →</a>}
         <span class="muted">Page {result.page} · {PAGE_SIZE} per page</span>
@@ -468,6 +462,12 @@ items.get("/i/:code", async (c) => {
         <dd class="muted">{item.updated_at} UTC{item.updated_by ? ` by ${item.updated_by}` : ""}</dd>
       </dl>
       {item.description && (<><h2>Notes</h2><p class="pre">{item.description}</p></>)}
+      <h2>QR code</h2>
+      <p class="qrbox"><img src={`/i/${item.code}/qr.svg`} width="160" height="160" alt={`QR code for ${item.name}`} /></p>
+      <p class="row">
+        <a class="btn secondary" href={`/i/${item.code}/label`}>Print label</a>
+        <a class="btn secondary" href={`/i/${item.code}/qr.svg`} download={`${item.code}.svg`}>Download QR (SVG)</a>
+      </p>
       <p class="row">
         {out ? (
           <form method="post" action={`/i/${item.code}/state`}>
