@@ -4,7 +4,7 @@ Domain: [spec.md](spec.md). Design: [architecture.md](architecture.md). Each pha
 
 ## Status
 
-Phase 1 is done locally (2026-11-29). Phase 0's cloud steps are written down in [operations.md](operations.md) but not run, because they create real Cloudflare resources and DNS. Floor-plan SVGs and the room seed exist early (first floor traced, second floor guessed); Phase 3 still has to wire them into the UI.
+Phases 0 and 1 are done (2026-11-29). The D1 database, private R2 bucket, Access application and Worker are created and deployed at `manor.05152024.xyz` (Access answers with a login redirect; the remote database has the 16 seeded rooms). Floor-plan SVGs and the room seed exist early (first floor traced, second floor guessed); Phase 3 wires them into the UI. Next: Phase 2.
 
 ## Phase 0: Decisions and cloud setup (S)
 - Resolve the remaining open questions in the spec (which staircase is which, second-floor sketch).

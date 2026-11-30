@@ -1,26 +1,37 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "manor-inventory",
-  "main": "src/index.tsx",
-  "compatibility_date": "2026-11-01",
-  "compatibility_flags": ["nodejs_compat"],
-  // Custom domain only: no workers.dev or preview URLs.
-  "workers_dev": false,
-  "preview_urls": false,
-  "routes": [{ "pattern": "manor.05152024.xyz", "custom_domain": true }],
-  "vars": {
-    // Both are required in production or /admin-style access fails closed (see docs/operations.md).
-    "ACCESS_TEAM_DOMAIN": "",   // https://<team>.cloudflareaccess.com
-    "ACCESS_AUD": ""            // the Access application's Audience (AUD) tag
-  },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "manor-inventory",
-      // Replace with the id printed by `wrangler d1 create manor-inventory` (docs/operations.md).
-      "database_id": "00000000-0000-0000-0000-000000000000",
-      "migrations_dir": "migrations"
-    }
-  ],
-  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "manor-inventory-photos" }]
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "manor-inventory",
+	"main": "src/index.tsx",
+	"compatibility_date": "2026-11-01",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	// Custom domain only: no workers.dev or preview URLs.
+	"workers_dev": false,
+	"preview_urls": false,
+	"routes": [
+		{
+			"pattern": "manor.05152024.xyz",
+			"custom_domain": true
+		}
+	],
+	"vars": {
+		// Both are required in production or /admin-style access fails closed (see docs/operations.md).
+		"ACCESS_TEAM_DOMAIN": "https://muddy-shadow-8cbf.cloudflareaccess.com", // https://<team>.cloudflareaccess.com
+		"ACCESS_AUD": "0391cfbe0feb15b92b2601a483d720b1f2257c208809cec36e85e0d391553283" // the Access application's Audience (AUD) tag
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "manor-inventory",
+			"database_id": "98eff62f-5866-484a-a543-6bda23d06c91",
+			"migrations_dir": "migrations"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "PHOTOS",
+			"bucket_name": "manor-inventory-photos"
+		}
+	]
 }

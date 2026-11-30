@@ -1,6 +1,6 @@
 # Operations
 
-Nothing here has been run yet. Do these once, by hand, when ready to deploy. Deploys and production secrets are only done when the owner asks.
+Done on 2026-11-29 (steps 1 to 5); kept as the record and for rebuilding. Deploys and production secrets are only done when the owner asks.
 
 ## One-time Cloudflare setup
 
