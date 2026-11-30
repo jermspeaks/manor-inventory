@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 55 970 1090" role="img" class="floorplan">
+  <title>First floor</title>
+  <g class="room" id="room-first-bedroom"><rect x="60" y="70" width="380" height="285"/><text x="250" y="212">Bedroom</text></g>
+  <g class="room" id="room-first-restroom"><rect x="445" y="70" width="130" height="130"/><text x="510" y="135">Restroom</text></g>
+  <g class="room" id="room-first-hallway"><rect x="445" y="205" width="135" height="150"/><text x="512" y="280">Hallway</text></g>
+  <g class="room" id="room-first-stairs-to-second"><rect x="585" y="70" width="400" height="158"/><text x="785" y="149">Stairs to Second</text></g>
+  <g class="room" id="room-first-stairs-to-basement"><rect x="605" y="233" width="380" height="122"/><text x="795" y="294">Stairs to Basement</text></g>
+  <g class="room" id="room-first-dining-room"><rect x="60" y="360" width="435" height="300"/><text x="277" y="510">Dining Room</text></g>
+  <g class="room" id="room-first-kitchen"><rect x="500" y="360" width="485" height="300"/><text x="742" y="510">Kitchen</text></g>
+  <g class="room" id="room-first-living-room"><rect x="60" y="665" width="610" height="465"/><text x="365" y="897">Living Room</text></g>
+  <g class="room" id="room-first-tea-room"><rect x="675" y="665" width="310" height="270"/><text x="830" y="800">Tea Room</text></g>
+  <g class="room" id="room-first-foyer"><rect x="675" y="940" width="310" height="190"/><text x="830" y="1035">Foyer</text></g>
+</svg>

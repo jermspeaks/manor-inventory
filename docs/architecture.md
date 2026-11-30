@@ -1,6 +1,6 @@
 # Architecture
 
-TypeScript on Cloudflare Workers: server-rendered HTML, D1 for data, R2 for photos, Cloudflare Access for auth. It keeps catalogged's operating model (Access plus in-Worker JWT check, edge caching, e2e against `wrangler dev`) but swaps Rust for TypeScript. Domain rules live in `spec.md`.
+TypeScript on Cloudflare Workers: server-rendered HTML, D1 for data, R2 for photos, Cloudflare Access for auth. It keeps catalogged's operating model (Access plus in-Worker JWT check, edge caching, e2e against `wrangler dev`) but swaps Rust for TypeScript. Domain rules live in [spec.md](spec.md).
 
 ## Stack
 
@@ -15,8 +15,8 @@ TypeScript on Cloudflare Workers: server-rendered HTML, D1 for data, R2 for phot
 | QR | `qrcode` (npm) generating SVG strings | Pure JS, no canvas; cheap, and cached at the edge |
 | Floor plans | Hand-authored SVG per floor, bundled as text modules | Each room is a `<path>` or `<rect>` with `id="room-<slug>"` |
 | Auth | Cloudflare Access plus JWT verification in the Worker (`jose`) | Fails closed unless `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are set |
-| Tests | Vitest with `@cloudflare/vitest-pool-workers`; Playwright for e2e | |
-| Styling | Plain CSS with variables, light/dark | No build-time CSS framework needed |
+| Tests | Vitest with `@cloudflare/vitest-plugin` (the renamed pool package); Playwright for e2e | |
+| Styling | Plain CSS variables, light/dark, palette from [colors.md](colors.md) (Pink Mist, Soft Linen, Sand, Wine Plum, Olive Leaf) | No build-time CSS framework needed |
 
 Confirm library APIs against current docs (Context7) when scaffolding; versions are not pinned here.
 
@@ -24,16 +24,17 @@ Confirm library APIs against current docs (Context7) when scaffolding; versions 
 
 ```
 src/
+  env.ts        Env bindings type
   domain/       pure types and rules: Item, Room, Category, Floor, Code, zod schemas. No Cloudflare imports
   repo/         D1 and R2 adapters: items, rooms, categories, photos
   web/          Hono routes, middleware (access, cache), JSX views, client scripts
   floorplans/   basement.svg, first.svg, second.svg
-  index.ts      Worker entry
+  index.tsx     Worker entry
 migrations/     numbered, append-only SQL
 test/           unit and worker-pool tests
 e2e/            Playwright
 wrangler.jsonc
-docs/           free-tier.md, operations.md
+docs/           spec, architecture, plan, free-tier, operations, colors
 ```
 
 `domain/` knows nothing about Cloudflare, so it is testable in plain Vitest. `repo/` is the only place that touches `env.DB` and `env.PHOTOS`.
@@ -83,7 +84,7 @@ Floor is not stored on items; it is derived through the room. Room counts for th
 
 ## Floor plan
 
-Each floor has an SVG whose room shapes carry `id="room-<slug>"`. The server inlines the SVG into the page and adds per-room item counts as `data-count` attributes and a CSS class for empty rooms. A small client script makes shapes tappable (navigates to `/?room=<slug>`) and highlights `?room=` on load. Labels are SVG `<text>` elements. The first floor is traced from the owner's drawing (about 25 ft by 50 ft, portrait); the second floor is drawn from the room list; the basement is a single rectangle.
+Each floor has an SVG whose room shapes carry `id="room-<slug>"`. The server inlines the SVG into the page and adds per-room item counts as `data-count` attributes and a CSS class for empty rooms. A small client script makes shapes tappable (navigates to `/?room=<slug>`) and highlights `?room=` on load. Labels are SVG `<text>` elements. The first floor is traced from the owner's drawing (about 25 ft by 50 ft, portrait), including its two separate staircases; the second floor is a first guess from the room list; the basement is a single rectangle. All three share one viewBox. `src/domain/rooms.ts` is the source of truth for room slugs, and a test keeps it, the SVGs and the seed migration in agreement.
 
 ## Routes
 

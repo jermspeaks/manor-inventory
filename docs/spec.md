@@ -24,10 +24,10 @@ One bounded context: **Inventory**.
 | Floor | Rooms |
 |---|---|
 | Basement | one room: Basement (the whole floor) |
-| First | Bedroom, Restroom, Hallway/Stairs, Dining Room, Kitchen, Living Room, Tea Room, Foyer (about 25 ft by 50 ft) |
-| Second | Main Bedroom, Guest Bedroom, Closet, Hallway, Restroom |
+| First | Foyer, Living Room, Tea Room, Dining Room, Kitchen, Hallway, Bedroom, Restroom, Stairs to Second Floor, Stairs to Basement (about 25 ft by 50 ft) |
+| Second | Main Bedroom, Guest Bedroom, Closet, Hallway, Restroom (layout is a first guess; the owner will sketch it later) |
 
-Rooms are seeded by migration and tied to shapes in the floor's SVG by `slug`. Renaming a room is an edit; adding or reshaping one is a small SVG-plus-migration change (the house rarely changes). See open question 2.
+Stairwells are rooms too, so things stored on or under the stairs have a place. Rooms are seeded by migration and tied to shapes in the floor's SVG by `slug`. Renaming a room is an edit; adding or reshaping one is a small SVG-plus-migration change (the house rarely changes). See open question 2.
 
 ### Aggregates and rules
 
@@ -67,9 +67,12 @@ Private. Everything, including `/i/<code>`, sits behind Cloudflare Access (Zero 
 - **Mobile first:** the main use is a phone, standing in a closet or the basement.
 - **Offline:** not required.
 
+## Decisions log
+
+- 2026-11-29: Private behind Cloudflare Access; two users. Rooms are entities. Items can have many categories. The home screen is a drawn floor plan. Both staircases are separate rooms from the hallway. The Tea Room is its own region. Domain `manor.05152024.xyz`. TypeScript.
+- 2026-11-29: Confirmed: the upper first-floor staircase goes to the second floor, the lower one to the basement.
+
 ## Open questions
 
-1. Should a room's items on the plan show as a count only, or also small thumbnails? (Assumed count; thumbnails appear in the room list.)
-2. Floor-plan geometry: I will trace the first floor image into an SVG and draw the second floor from your room list (no dimensions needed, a rough layout is fine). Do you want to send a sketch of the second floor, or is a rough layout of mine OK to start?
-3. Should "Hallway/Stairs" on the first floor be one room or two? The stairwell and hallway are one open space in the drawing; assumed one room named "Hallway & Stairs".
-4. The first-floor drawing has no label for the Tea Room's walls (it is open to the Living Room). Assumed Tea Room is its own clickable region.
+1. The second-floor layout is a guess from the room list. A sketch from the owner will replace `src/floorplans/second.svg`.
+2. Should the plan show item counts only, or small thumbnails too? Assumed counts; thumbnails appear in room lists.

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 55 970 1090" role="img" class="floorplan">
+  <title>Second floor</title>
+  <g class="room" id="room-second-main-bedroom"><rect x="60" y="70" width="560" height="490"/><text x="340" y="315">Main Bedroom</text></g>
+  <g class="room" id="room-second-closet"><rect x="625" y="70" width="360" height="230"/><text x="805" y="185">Closet</text></g>
+  <g class="room" id="room-second-restroom"><rect x="625" y="305" width="360" height="255"/><text x="805" y="432">Restroom</text></g>
+  <g class="room" id="room-second-hallway"><rect x="60" y="565" width="925" height="135"/><text x="522" y="632">Hallway</text></g>
+  <g class="room" id="room-second-guest-bedroom"><rect x="60" y="705" width="925" height="425"/><text x="522" y="917">Guest Bedroom</text></g>
+</svg>

@@ -1,12 +1,16 @@
 # Plan
 
-Domain: `spec.md`. Design: `architecture.md`. Each phase ends with something usable. Sizes: S under half a day, M about a day, L more.
+Domain: [spec.md](spec.md). Design: [architecture.md](architecture.md). Each phase ends with something usable. Sizes: S under half a day, M about a day, L more.
+
+## Status
+
+Phase 1 is done locally (2026-11-29). Phase 0's cloud steps are written down in [operations.md](operations.md) but not run, because they create real Cloudflare resources and DNS. Floor-plan SVGs and the room seed exist early (first floor traced, second floor guessed); Phase 3 still has to wire them into the UI.
 
 ## Phase 0: Decisions and cloud setup (S)
-- Resolve the remaining open questions in `spec.md` (second-floor sketch, hallway/stairs, tea room).
-- Create D1 database, private R2 bucket, Worker route for `manor.05152024.xyz`, and an Access application with a two-email allow policy. Record names in `docs/operations.md`.
+- Resolve the remaining open questions in the spec (which staircase is which, second-floor sketch).
+- Create D1 database, private R2 bucket, Worker route for `manor.05152024.xyz`, and an Access application with a two-email allow policy. Steps are in `operations.md`.
 
-## Phase 1: Skeleton (M)
+## Phase 1: Skeleton (M) - done
 - `package.json`, TypeScript, Hono, `wrangler.jsonc` (custom domain only), Vitest with the Workers pool, `.gitignore`, `.dev.vars.example`.
 - Migration `0001_init.sql`: tables plus the room seed.
 - Access JWT middleware (fail closed; dev bypass flag), health route, base layout (mobile first, light/dark).
@@ -17,7 +21,7 @@ Domain: `spec.md`. Design: `architecture.md`. Each phase ends with something usa
 - Categories CRUD with many-to-many assignment; delete confirm shows affected count.
 
 ## Phase 3: Floor plans (M to L)
-- Trace the first floor into `first.svg` from the provided drawing; draw `second.svg` and `basement.svg`.
+- Floor-plan SVGs already exist (`first.svg` traced, `second.svg` a guess, `basement.svg`); refine with the owner's second-floor sketch.
 - Home page tabs, inlined SVG with room counts, tap to list a room's items, highlight on the item page.
 - Test: every seeded room slug has a matching SVG id and vice versa.
 
@@ -34,7 +38,7 @@ Domain: `spec.md`. Design: `architecture.md`. Each phase ends with something usa
 
 ## Phase 7: Hardening and deploy (M)
 - Playwright e2e against `wrangler dev` with throwaway D1/R2: item CRUD, photo upload, floor plan navigation, access fails closed.
-- `docs/free-tier.md` and `docs/operations.md` (backups, D1 Time Travel). R2 billing alert.
+- Review `free-tier.md` and `operations.md` against real usage (backups, D1 Time Travel). R2 billing alert.
 - Deploy only when asked; apply migrations remotely before deploying code that needs them.
 
 ## Later / maybe
