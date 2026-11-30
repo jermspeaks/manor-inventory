@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import app from "../src/index";
 import type { Env } from "../src/env";
 
-const base = env as unknown as Env;
+// Do not inherit ACCESS_JWT_OPTIONAL from a local .dev.vars: these tests are about the real checks.
+const base: Env = { ...(env as unknown as Env), ACCESS_JWT_OPTIONAL: "" };
 const dev: Env = { ...base, ACCESS_JWT_OPTIONAL: "1" };
 
 describe("access", () => {

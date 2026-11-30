@@ -17,8 +17,8 @@ R2 is the only place a bill can appear. Two users make request limits irrelevant
 ## Rules
 
 1. Never subscribe to Workers Paid.
-2. Photos: WebP only, hard cap 300 KB enforced by the upload endpoint (about 150 KB typical; 2,000 items is about 300 MB).
-3. Photos are cached (`Cache-Control` plus the Cache API) so repeat views are not R2 reads.
+2. Photos: WebP only, hard caps enforced by the upload endpoint: 300 KB for the photo and 40 KB for its thumbnail (typically 100 to 250 KB and 8 KB; 2,000 items is about 320 MB). The browser does the shrinking; the Worker only validates.
+3. Photos and thumbnails are immutable (a new key per upload) and cached by the browser for a year, so repeat views are not R2 reads. The item list loads small thumbnails, never full photos.
 4. Paginate and `LIMIT` every list; index every filter. D1 bills rows scanned.
 5. Do not re-upload photos in loops (each write is a Class A op).
 6. Set an R2 billing alert (see operations.md).

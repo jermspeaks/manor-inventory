@@ -116,13 +116,15 @@ Items are addressed by `code`, so the QR URL is the canonical URL.
 
 ## Key flows
 
-**Add item with photo.** The form's file input draws the image to a canvas (at most 1600 px), calls `toBlob('image/webp', 0.8)` and posts the blob. The Worker checks content type, `RIFF....WEBP` magic bytes and the 300 KB cap, writes to R2 as `items/<code>-<rand>.webp`, then inserts the item and its category links in one `db.batch`. If the batch fails, the R2 object is deleted.
+**Add item with photo.** When a photo is chosen, `photoClient.ts` (inline script on the form) decodes it with `createImageBitmap`, draws it to a canvas at most 1600 px on the long edge and calls `toBlob('image/webp', q)`, stepping quality (0.8 down to 0.5) and size (1600, 1200, 900 px) until it is at most 280 KB. It also makes a 240 px thumbnail at quality 0.7 (about 8 KB). Both replace the form's file inputs (`photo`, `thumb`) using `DataTransfer`, so the form posts as a normal `multipart/form-data` form. The Worker validates the item first, then both files (size checked before reading the bytes, then `RIFF....WEBP` magic bytes; caps 300 KB and 40 KB), and only then writes R2 objects `items/<code>-<rand8>.webp` and `items/<code>-<rand8>-t.webp` and inserts the row with `photo_key` (the name without the `items/` prefix; the thumbnail key is derived by `thumbKey()`). If the insert fails the objects are deleted, so a rejected form never leaves orphan files. A browser that cannot encode WebP shows a message and no file is sent; without JavaScript the server rejects the upload with a clear error.
 
 **Scan a label.** The phone camera opens `/i/<code>`. Access either has a session or prompts once; the Worker verifies the JWT and renders the item with a link to its room on the plan.
 
 **Put a category away.** On Categories, "Put all away" opens a confirm page that counts the items that are out; the POST runs one `UPDATE` over the category's items and redirects to the item list with a notice. "Put all out" does the same but only for items that have a display place and reports the rest as skipped.
 
-**Replace photo.** New key, update row, delete the old object. A new key avoids stale edge caches.
+**Replace or remove photo.** A new upload gets a new key, the row is updated to point at it, and only then are the old objects deleted (a failure in between leaves the old photo intact). "Remove the current photo" clears `photo_key` and deletes both objects. Deleting an item deletes its objects. Because every upload has a unique key, a photo response is immutable.
+
+**View photo.** `GET /photos/:name` accepts only names matching `<code>-<rand8>(-t)?.webp` (no path tricks), reads the private bucket and responds with `Content-Type: image/webp`, an `ETag` (honouring `If-None-Match` with a 304) and `Cache-Control: private, max-age=31536000, immutable`. Browser caching is the only cache: two users on a few devices make the Cache API unnecessary.
 
 ## Cloudflare resources
 
@@ -133,7 +135,7 @@ Items are addressed by `code`, so the QR URL is the canonical URL.
 
 ## Free-tier guardrails
 
-Never upgrade to Workers Paid. Paginate and index every list; D1 bills rows scanned. Cache photos (`Cache-Control: private, max-age` plus Cache API) so repeat views are not R2 reads. Cap photo size server-side. Two users make request limits irrelevant; R2 is the only billable resource (at ~150 KB a photo, 2,000 items is about 300 MB of the 10 GB), so set a billing alert. The Worker CPU limit (10 ms) is why QR generation must stay small (SVG of a short URL is fine) and images are never encoded server-side.
+Never upgrade to Workers Paid. Paginate and index every list; D1 bills rows scanned. Cache photos (`Cache-Control: private, max-age` plus Cache API) so repeat views are not R2 reads. Cap photo size server-side. Two users make request limits irrelevant; R2 is the only billable resource (at about 150 KB a photo plus an 8 KB thumbnail, 2,000 items is about 320 MB of the 10 GB), so set a billing alert. The Worker CPU limit (10 ms) is why QR generation must stay small (SVG of a short URL is fine) and images are never encoded server-side.
 
 ## Decisions and trade-offs
 

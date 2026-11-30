@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
-import { isCode } from "../domain/code";
+import { generateCode, isCode } from "../domain/code";
+import { newPhotoKey, thumbKey } from "../domain/photo";
 import { FLOORS } from "../domain/rooms";
 import { parseItemForm, type FieldErrors, type ItemInput } from "../domain/schemas";
 import { currentPlace, type Category, type ItemDetail, type Room } from "../domain/types";
@@ -11,13 +12,17 @@ import {
   createItem,
   deleteItem,
   getItem,
+  getPhotoKey,
   listItems,
   setDisplayed,
   updateItem,
   type RoomMatch,
 } from "../repo/items";
+import { deletePhotos, putPhotos } from "../repo/photos";
 import { listRooms } from "../repo/rooms";
 import { Layout } from "./layout";
+import { photoClientScript } from "./photoClient";
+import { readPhotoUpload } from "./photoUpload";
 
 export const FLOOR_LABEL: Record<string, string> = { basement: "Basement", first: "First floor", second: "Second floor" };
 
@@ -102,14 +107,31 @@ function ItemForm(props: {
   errors: FieldErrors;
   rooms: Room[];
   categories: Category[];
+  /** The item's current photo, when editing. */
+  photoKey?: string | null;
 }) {
   const { values: v, errors: e } = props;
   return (
-    <form method="post" action={props.action}>
+    <form method="post" action={props.action} enctype="multipart/form-data">
       {e.form && <div class="err">{e.form}</div>}
       <label for="name">Name</label>
       <input type="text" id="name" name="name" value={v.name} required maxlength={120} />
       {e.name && <div class="err">{e.name}</div>}
+
+      <fieldset>
+        <legend>Photo (optional)</legend>
+        {props.photoKey && <img class="photo" src={`/photos/${props.photoKey}`} alt="Current photo" />}
+        <input type="file" id="photo-input" name="photo" accept="image/*" />
+        <input type="file" id="thumb-input" name="thumb" hidden />
+        <img id="photo-preview" class="photo" alt="New photo preview" hidden />
+        <p id="photo-status" class="muted">Photos are shrunk to WebP on this device before upload.</p>
+        {e.photo && <div class="err">{e.photo}</div>}
+        {props.photoKey && (
+          <label class="check">
+            <input type="checkbox" name="remove_photo" value="1" /> Remove the current photo
+          </label>
+        )}
+      </fieldset>
 
       <fieldset>
         <legend>Where it is stored</legend>
@@ -160,13 +182,14 @@ function ItemForm(props: {
       {e.description && <div class="err">{e.description}</div>}
 
       <p class="row">
-        <button class="btn" type="submit">
+        <button class="btn" type="submit" id="item-submit">
           {props.submit}
         </button>
         <a class="btn secondary" href={props.cancel}>
           Cancel
         </a>
       </p>
+      <script dangerouslySetInnerHTML={{ __html: photoClientScript }} />
     </form>
   );
 }
@@ -300,12 +323,19 @@ items.get("/items", async (c) => {
             return (
               <div class="pickrow">
                 <input type="checkbox" name="code" value={it.code} aria-label={`Select ${it.name}`} />
-                <a class="card" href={`/i/${it.code}`}>
+                <a class="card withthumb" href={`/i/${it.code}`}>
+                  {it.photo_key ? (
+                    <img class="thumb" src={`/photos/${thumbKey(it.photo_key)}`} alt="" loading="lazy" width="64" height="64" />
+                  ) : (
+                    <span class="thumb blank" aria-hidden="true" />
+                  )}
+                  <span>
                   <strong>{it.name}</strong> {place.out ? <span class="chip out">Out</span> : <span class="chip">Stored</span>}
                   <div class="muted">
                     {FLOOR_LABEL[place.floor]} · {place.room}
                     {place.spot ? ` · ${place.spot}` : ""}
                   </div>
+                  </span>
                 </a>
               </div>
             );
@@ -364,7 +394,10 @@ items.post("/items", async (c) => {
   const fd = await c.req.formData();
   const [rooms, categories] = await Promise.all([listRooms(c.env.DB), listCategories(c.env.DB)]);
   const parsed = parseItemForm(fd);
-  const errors = parsed.ok ? checkRefs(parsed.value, rooms, categories) : parsed.errors;
+  const errors: FieldErrors = parsed.ok ? checkRefs(parsed.value, rooms, categories) : { ...parsed.errors };
+  // Nothing is written until everything validates, so a rejected form leaves no orphan files.
+  const upload = await readPhotoUpload(fd);
+  if (upload.kind === "error") errors.photo = upload.message;
   if (!parsed.ok || Object.keys(errors).length > 0) {
     return c.html(
       <Layout title="Add item">
@@ -374,7 +407,19 @@ items.post("/items", async (c) => {
       422,
     );
   }
-  const code = await createItem(c.env.DB, parsed.value, c.get("user"));
+
+  const code = generateCode();
+  let photoKey: string | null = null;
+  if (upload.kind === "photo") {
+    photoKey = newPhotoKey(code);
+    await putPhotos(c.env.PHOTOS, photoKey, upload.photo, upload.thumb);
+  }
+  try {
+    await createItem(c.env.DB, parsed.value, c.get("user"), { code, photoKey });
+  } catch (e) {
+    await deletePhotos(c.env.PHOTOS, photoKey); // do not leave a photo with no item
+    throw e;
+  }
   return c.redirect(`/i/${code}`, 303);
 });
 
@@ -387,6 +432,7 @@ items.get("/i/:code", async (c) => {
     <Layout title={item.name}>
       <h1>{item.name}</h1>
       <p>{out ? <span class="chip out">Out on display</span> : <span class="chip">Put away</span>}</p>
+      {item.photo_key && <img class="photo" src={`/photos/${item.photo_key}`} alt={item.name} />}
       <dl>
         <dt>Stored</dt>
         <dd>
@@ -467,7 +513,7 @@ items.get("/i/:code/edit", async (c) => {
   return c.html(
     <Layout title={`Edit ${item.name}`}>
       <h1>Edit item</h1>
-      <ItemForm action={`/i/${code}`} submit="Save" cancel={`/i/${code}`} values={valuesFromItem(item)} errors={{}} rooms={rooms} categories={categories} />
+      <ItemForm action={`/i/${code}`} submit="Save" cancel={`/i/${code}`} values={valuesFromItem(item)} errors={{}} rooms={rooms} categories={categories} photoKey={item.photo_key} />
     </Layout>,
   );
 });
@@ -478,18 +524,44 @@ items.post("/i/:code", async (c) => {
   const fd = await c.req.formData();
   const [rooms, categories] = await Promise.all([listRooms(c.env.DB), listCategories(c.env.DB)]);
   const parsed = parseItemForm(fd);
-  const errors = parsed.ok ? checkRefs(parsed.value, rooms, categories) : parsed.errors;
+  const errors: FieldErrors = parsed.ok ? checkRefs(parsed.value, rooms, categories) : { ...parsed.errors };
+  const upload = await readPhotoUpload(fd);
+  if (upload.kind === "error") errors.photo = upload.message;
+  const oldKey = await getPhotoKey(c.env.DB, code);
   if (!parsed.ok || Object.keys(errors).length > 0) {
     return c.html(
       <Layout title="Edit item">
         <h1>Edit item</h1>
-        <ItemForm action={`/i/${code}`} submit="Save" cancel={`/i/${code}`} values={valuesFromForm(fd)} errors={errors} rooms={rooms} categories={categories} />
+        <ItemForm action={`/i/${code}`} submit="Save" cancel={`/i/${code}`} values={valuesFromForm(fd)} errors={errors} rooms={rooms} categories={categories} photoKey={oldKey} />
       </Layout>,
       422,
     );
   }
-  const found = await updateItem(c.env.DB, code, parsed.value, c.get("user"));
-  return found ? c.redirect(`/i/${code}`, 303) : notFound(c);
+
+  // A new photo replaces the old one; "remove" clears it; otherwise the photo is kept.
+  const removing = fd.get("remove_photo") === "1";
+  let change = { set: false, key: null as string | null };
+  if (upload.kind === "photo") {
+    const key = newPhotoKey(code);
+    await putPhotos(c.env.PHOTOS, key, upload.photo, upload.thumb);
+    change = { set: true, key };
+  } else if (removing) {
+    change = { set: true, key: null };
+  }
+
+  let found: boolean;
+  try {
+    found = await updateItem(c.env.DB, code, parsed.value, c.get("user"), change);
+  } catch (e) {
+    if (change.key) await deletePhotos(c.env.PHOTOS, change.key);
+    throw e;
+  }
+  if (!found) {
+    if (change.key) await deletePhotos(c.env.PHOTOS, change.key);
+    return notFound(c);
+  }
+  if (change.set) await deletePhotos(c.env.PHOTOS, oldKey); // only after the row points at the new photo
+  return c.redirect(`/i/${code}`, 303);
 });
 
 items.get("/i/:code/delete", async (c) => {
@@ -511,6 +583,7 @@ items.get("/i/:code/delete", async (c) => {
 items.post("/i/:code/delete", async (c) => {
   const code = c.req.param("code");
   if (!isCode(code)) return notFound(c);
-  await deleteItem(c.env.DB, code);
+  const photoKey = await getPhotoKey(c.env.DB, code);
+  if (await deleteItem(c.env.DB, code)) await deletePhotos(c.env.PHOTOS, photoKey);
   return c.redirect("/items", 303);
 });

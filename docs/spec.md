@@ -2,7 +2,7 @@
 
 A private house inventory for two people. Every item has a name, photo, notes, a system-generated QR code, a **storage place** (where it lives), an optional **display place** (where it is shown, for decorations and anything else that goes out), a state (put away or out on display), and any number of categories (holidays are categories). The house is shown as a drawn floor plan you can tap to see what is in each room. Deployed to Cloudflare on the free tier at `manor.05152024.xyz`.
 
-Status: v0.3 (2026-11-29). Storage vs display design agreed and built (migration 0002); photos, QR images and export are still to come (see [plan.md](plan.md)).
+Status: v0.4 (2026-11-29). Storage vs display (migration 0002) and photos are built; QR images, search polish and export are still to come (see [plan.md](plan.md)).
 
 ## Domain (ubiquitous language)
 
@@ -41,7 +41,7 @@ Stairwells are rooms too, so things stored on or under the stairs have a place. 
 - **State** (`is_displayed`): `out` is only allowed when a display place is set. Putting an item out never changes its storage place, so it always knows where to go back to.
 - Where an item is **right now** is its display room when it is out, otherwise its storage room.
 - The QR code encodes `https://manor.05152024.xyz/i/<code>`. The code never changes when the item is renamed, moved or put out, so printed labels stay valid. Codes are never reused.
-- At most one photo. Replacing it deletes the old object.
+- At most one photo, stored as a WebP plus a small thumbnail (used in lists). Replacing or removing it deletes the old objects; deleting the item deletes them too.
 
 **Category**
 - `name` (required, unique, case-insensitive), `kind` of `general` or `holiday` (used for grouping in the UI).
@@ -71,7 +71,7 @@ Private. Everything, including `/i/<code>`, sits behind Cloudflare Access (Zero 
 ## Non-functional requirements
 
 - **Cost:** $0. Stay inside Cloudflare's free tier; never upgrade to Workers Paid.
-- **Images:** WebP only, at most 1600 px on the long edge, quality about 0.8, hard cap 300 KB enforced by the upload endpoint.
+- **Images:** WebP only, converted on the device. At most 1600 px on the long edge, quality about 0.8, shrunk further if needed; hard cap 300 KB for the photo and 40 KB for the 240 px thumbnail, enforced by the upload endpoint.
 - **Scale:** a house: up to about 2,000 items, two users.
 - **Mobile first** (see [design.md](design.md)): the main use is a phone, standing in a closet or the basement. Dark mode must be blue-light friendly.
 - **Offline:** not required.

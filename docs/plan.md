@@ -4,7 +4,7 @@ Domain: [spec.md](spec.md). Design: [architecture.md](architecture.md). Each pha
 
 ## Status
 
-Phases 0 to 3 are done and deployed at `manor.05152024.xyz` (items and categories, the floor plan home screen). Built locally, not yet deployed: **Phase 3b** (below): second floor redrawn from the owner's sketch, outdoor rooms (front yard, stairs to house, garage, back porch, backyard), and the storage place / display place / out-or-put-away model with bulk actions. It needs migration `0002` applied remotely before deploying. Next: Phase 4 (photos).
+Phases 0 to 3b are done and deployed at `manor.05152024.xyz` (items, categories, floor plans, storage and display places, bulk put-away, outdoor rooms). **Phase 4 (photos) is built and tested locally, not yet deployed.** It needs no database migration (`photo_key` already exists). Next: Phase 5 (QR and labels).
 
 ## Phase 0: Decisions and cloud setup (S)
 - Resolve the remaining open questions in the spec (which staircase is which, second-floor sketch).
@@ -31,9 +31,9 @@ Phases 0 to 3 are done and deployed at `manor.05152024.xyz` (items and categorie
 - Plan toggle Right now / Storage; list filters for which place and state; bulk put away/out by selection and by category.
 - Rehearsed the migration on a local database holding a real item (kept its data and moved with its renamed room).
 
-## Phase 4: Photos (M)
-- Browser WebP conversion (resize to 1600 px, quality 0.8) with a graceful fallback message when `toBlob` WebP is unsupported.
-- Upload endpoint: magic-byte and size checks, R2 write, rollback on failure, replace and delete cleanup; `/photos/:key` with cache.
+## Phase 4: Photos (M) - done locally
+- Browser WebP conversion (up to 1600 px, quality stepped down to fit 280 KB) plus a 240 px thumbnail, with a clear message when the browser cannot encode WebP. Verified in headless Chrome: a 12 MB noisy test image became a 1600 by 1200 WebP of 253 KB and an 8 KB thumbnail.
+- Upload validation (size, then magic bytes), R2 write after everything else validates, rollback on failure, replace/remove/delete cleanup; `/photos/:name` with immutable caching; thumbnails in the item list.
 
 ## Phase 5: QR and labels (M)
 - QR SVG endpoint, QR on the item page, printable label, print sheet for a filtered list.

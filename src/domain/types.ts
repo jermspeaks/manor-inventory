@@ -26,6 +26,8 @@ export interface ItemSummary {
   updated_at: string;
   /** 1 when the item is out on display right now (requires a display room). */
   is_displayed: number;
+  /** Object name of the photo (its thumbnail is `thumbKey(photo_key)`), or null. */
+  photo_key: string | null;
   storage_room_name: string;
   storage_room_slug: string;
   storage_floor: Floor;

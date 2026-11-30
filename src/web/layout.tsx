@@ -43,6 +43,11 @@ label.check { display: flex; gap: .5rem; align-items: center; font-weight: 400; 
 .pickrow input { margin-top: 1.1rem; width: 1.2rem; height: 1.2rem; }
 .pickrow .card { flex: 1; }
 .bulkbar { margin-bottom: .5rem; }
+.photo { display: block; max-width: 100%; max-height: 28rem; margin: .5rem 0; border-radius: .5rem; border: 1px solid var(--muted); }
+.card.withthumb { display: flex; gap: .75rem; align-items: center; }
+.thumb { flex: none; width: 64px; height: 64px; object-fit: cover; border-radius: .4rem; background: var(--muted); }
+.thumb.blank { display: block; opacity: .35; }
+input[type=file] { width: 100%; padding: .5rem 0; font: inherit; }
 .views { display: flex; gap: .5rem; justify-content: center; margin: .5rem 0 1rem; }
 .views a { padding: .3rem .8rem; border: 1px solid var(--muted); border-radius: 2rem; text-decoration: none; }
 .views a[aria-current=true] { background: var(--sand); color: var(--plum); font-weight: 600; }

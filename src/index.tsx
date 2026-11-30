@@ -7,6 +7,7 @@ import { FLOORS, type Floor } from "./domain/rooms";
 import { listRooms, roomCounts, type PlanView } from "./repo/rooms";
 import { FLOORPLANS, renderFloorplan } from "./web/floorplan";
 import { FLOOR_LABEL, items } from "./web/items";
+import { photos } from "./web/photos";
 import { Layout } from "./web/layout";
 
 const app = new Hono<AppEnv>();
@@ -71,5 +72,6 @@ app.get("/", async (c) => {
 
 app.route("/", items);
 app.route("/", categories);
+app.route("/", photos);
 
 export default app;

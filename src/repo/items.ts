@@ -15,17 +15,23 @@ function categoryLinks(db: D1Database, code: string, categoryIds: number[]) {
 }
 
 /** Creates an item with a fresh immutable code and its category links atomically. Returns the code. */
-export async function createItem(db: D1Database, input: ItemInput, user: string): Promise<string> {
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const code = generateCode();
+export async function createItem(
+  db: D1Database,
+  input: ItemInput,
+  user: string,
+  opts: { code?: string; photoKey?: string | null } = {},
+): Promise<string> {
+  // A caller that already stored a photo under `opts.code` gets exactly one attempt.
+  for (let attempt = 0; attempt < (opts.code ? 1 : 5); attempt++) {
+    const code = opts.code ?? generateCode();
     try {
       await db.batch([
         db
           .prepare(
-            `INSERT INTO items (code, name, description, storage_room_id, storage_spot, display_room_id, display_spot, is_displayed, updated_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO items (code, name, description, storage_room_id, storage_spot, display_room_id, display_spot, is_displayed, updated_by, photo_key)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
-          .bind(code, input.name, input.description, input.storageRoomId, input.storageSpot, input.displayRoomId, input.displaySpot, input.isDisplayed ? 1 : 0, user),
+          .bind(code, input.name, input.description, input.storageRoomId, input.storageSpot, input.displayRoomId, input.displaySpot, input.isDisplayed ? 1 : 0, user, opts.photoKey ?? null),
         ...categoryLinks(db, code, input.categoryIds),
       ]);
       return code;
@@ -36,14 +42,32 @@ export async function createItem(db: D1Database, input: ItemInput, user: string)
   throw new Error("could not generate a unique item code");
 }
 
-export async function updateItem(db: D1Database, code: string, input: ItemInput, user: string): Promise<boolean> {
+/** `set: false` keeps the current photo; `set: true` replaces it with `key` (null removes it). */
+export interface PhotoChange {
+  set: boolean;
+  key: string | null;
+}
+
+export async function getPhotoKey(db: D1Database, code: string): Promise<string | null> {
+  const row = await db.prepare("SELECT photo_key FROM items WHERE code = ?").bind(code).first<{ photo_key: string | null }>();
+  return row?.photo_key ?? null;
+}
+
+export async function updateItem(
+  db: D1Database,
+  code: string,
+  input: ItemInput,
+  user: string,
+  photo: PhotoChange = { set: false, key: null },
+): Promise<boolean> {
   const results = await db.batch([
     db
       .prepare(
         `UPDATE items SET name = ?, description = ?, storage_room_id = ?, storage_spot = ?, display_room_id = ?, display_spot = ?,
-                is_displayed = ?, updated_by = ?, updated_at = datetime('now') WHERE code = ?`,
+                is_displayed = ?, updated_by = ?, photo_key = CASE WHEN ? = 1 THEN ? ELSE photo_key END, updated_at = datetime('now')
+         WHERE code = ?`,
       )
-      .bind(input.name, input.description, input.storageRoomId, input.storageSpot, input.displayRoomId, input.displaySpot, input.isDisplayed ? 1 : 0, user, code),
+      .bind(input.name, input.description, input.storageRoomId, input.storageSpot, input.displayRoomId, input.displaySpot, input.isDisplayed ? 1 : 0, user, photo.set ? 1 : 0, photo.key, code),
     db.prepare("DELETE FROM item_categories WHERE item_id = (SELECT id FROM items WHERE code = ?)").bind(code),
     ...categoryLinks(db, code, input.categoryIds),
   ]);
@@ -56,7 +80,7 @@ export async function deleteItem(db: D1Database, code: string): Promise<boolean>
   return r.meta.changes > 0;
 }
 
-const SUMMARY_COLUMNS = `i.code, i.name, i.updated_at, i.is_displayed, i.storage_spot, i.display_spot,
+const SUMMARY_COLUMNS = `i.code, i.name, i.updated_at, i.is_displayed, i.photo_key, i.storage_spot, i.display_spot,
   sr.name AS storage_room_name, sr.slug AS storage_room_slug, sr.floor AS storage_floor,
   dr.name AS display_room_name, dr.slug AS display_room_slug, dr.floor AS display_floor`;
 const SUMMARY_FROM = `items i JOIN rooms sr ON sr.id = i.storage_room_id LEFT JOIN rooms dr ON dr.id = i.display_room_id`;
