@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { parseCategoryForm, type FieldErrors } from "../domain/schemas";
 import type { CategoryWithCount } from "../domain/types";
 import type { AppEnv } from "../env";
+import { categoryState, setDisplayedByCategory } from "../repo/items";
 import { createCategory, deleteCategory, getCategory, listCategories, updateCategory, type SaveResult } from "../repo/categories";
 import { Layout } from "./layout";
 
@@ -37,6 +38,8 @@ function CategoriesPage(props: { categories: CategoryWithCount[]; error?: string
           <KindSelect value={c.kind} />
           <button class="btn secondary" type="submit">Save</button>
           <a class="chip" href={`/items?category=${c.id}`}>{c.item_count} item{c.item_count === 1 ? "" : "s"}</a>
+          {c.item_count > 0 && <a class="btn secondary" href={`/categories/${c.id}/state?to=away`}>Put all away</a>}
+          {c.item_count > 0 && <a class="btn secondary" href={`/categories/${c.id}/state?to=out`}>Put all out</a>}
           <a class="btn secondary" href={`/categories/${c.id}/delete`}>Delete</a>
         </form>
       ))}
@@ -98,4 +101,38 @@ categories.post("/categories/:id/delete", async (c) => {
   if (!id) return c.notFound();
   await deleteCategory(c.env.DB, id);
   return c.redirect("/categories", 303);
+});
+
+categories.get("/categories/:id/state", async (c) => {
+  const id = idOf(c.req.param("id"));
+  const cat = id ? await getCategory(c.env.DB, id) : null;
+  if (!cat) return c.notFound();
+  const to = c.req.query("to") === "out" ? "out" : "away";
+  const st = await categoryState(c.env.DB, cat.id);
+  return c.html(
+    <Layout title={to === "out" ? "Put all out" : "Put all away"}>
+      <h1>{to === "out" ? "Put out" : "Put away"} everything in “{cat.name}”?</h1>
+      {to === "away" ? (
+        <p>{st.out} of {st.total} item{st.total === 1 ? " is" : "s are"} out on display and will be marked as put away.</p>
+      ) : (
+        <p>
+          {st.readyToPutOut} item{st.readyToPutOut === 1 ? "" : "s"} will be marked as out on display.
+          {st.noDisplayPlace > 0 && ` ${st.noDisplayPlace} will be skipped because they have no display place.`}
+        </p>
+      )}
+      <form method="post" action={`/categories/${cat.id}/state`} class="row">
+        <input type="hidden" name="to" value={to} />
+        <button class="btn" type="submit">{to === "out" ? "Put all out" : "Put all away"}</button>
+        <a class="btn secondary" href="/categories">Cancel</a>
+      </form>
+    </Layout>,
+  );
+});
+
+categories.post("/categories/:id/state", async (c) => {
+  const id = idOf(c.req.param("id"));
+  if (!id || !(await getCategory(c.env.DB, id))) return c.notFound();
+  const to = (await c.req.formData()).get("to") === "out" ? "out" : "away";
+  const { changed, skipped } = await setDisplayedByCategory(c.env.DB, id, to === "out", c.get("user"));
+  return c.redirect(`/items?category=${id}&notice=${to}:${Math.min(changed, 999)}:${Math.min(skipped, 999)}`, 303);
 });

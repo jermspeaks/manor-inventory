@@ -1,6 +1,6 @@
 # Manor Inventory: Agent Guide
 
-Private house inventory for two users. Items have a name, description, one WebP photo, a room (on a drawn floor plan), any number of categories (holidays are categories), and a system-generated QR code. Floors: basement, first, second. Deployed at `manor.05152024.xyz` behind Cloudflare Access, free tier only.
+Private house inventory for two users. Items have a name, description, one WebP photo, a storage place and an optional display place (each a room on a drawn floor plan plus a spot), whether they are out on display right now, any number of categories (holidays are categories), and a system-generated QR code. Floors: basement, first, second. Deployed at `manor.05152024.xyz` behind Cloudflare Access, free tier only.
 
 Read first: `docs/spec.md` (domain and rules), `docs/architecture.md` (design), `docs/plan.md` (roadmap). Also `docs/free-tier.md`, `docs/operations.md` (Cloudflare setup, not yet run) `docs/colors.md` (the palette) and `docs/design.md` (UI guidance: mobile first, blue-light-friendly dark mode, so keep dark colors warm). The sibling project `~/projects/catalogged` (Rust) is the model for the operating approach: Access JWT check, cache purging, e2e setup, wrangler config.
 
@@ -34,7 +34,9 @@ Playwright e2e arrives in Phase 7.
 - **Free tier is a hard constraint.** Never suggest Workers Paid. Paginate and index list queries. No image encoding in the Worker (10 ms CPU); the browser does WebP, the Worker only validates magic bytes and the size cap.
 - **Private.** All routes sit behind Cloudflare Access and the Worker verifies the JWT; fail closed when config is missing. Photos live in a private R2 bucket and are served through the Worker. Two users, equal rights.
 - **QR codes encode `/i/<code>`.** The code is random and immutable, never derived from the name and never reused.
-- Use domain terms from `docs/spec.md`: Item, Floor, Room, Spot, Category, Code, Photo, Floor plan.
+- Use domain terms from `docs/spec.md`: Item, Floor, Room, Spot, Storage place, Display place, Out / put away, Category, Code, Photo, Floor plan.
+- An item can only be out (`is_displayed = 1`) if it has a display room; putting out never changes the storage place. Bulk actions respect this and report skipped items.
+- D1 allows 100 bound parameters per statement: cap bulk code lists (`MAX_BULK`) and use subqueries for whole-category actions. Count rooms with one `GROUP BY` over items, not a join per room.
 - Every room slug must exist in `src/domain/rooms.ts`, the seed migration and a floor SVG; `test/rooms.test.ts` enforces it. Before the first deploy the seed in `0001_init.sql` may be edited; after that, use a new migration.
 - Schema changes: new migration, apply remotely before deploying code that needs it. Never edit an applied migration.
 - Check current library docs (Context7) before using Hono, Wrangler or Workers APIs.

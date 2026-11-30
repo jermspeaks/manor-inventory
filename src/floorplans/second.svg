@@ -1,8 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 55 970 1090" role="img" class="floorplan">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 55 970 920" role="img" class="floorplan">
   <title>Second floor</title>
-  <g class="room" id="room-second-main-bedroom"><rect x="60" y="70" width="560" height="490"/><text x="340" y="315">Main Bedroom</text></g>
-  <g class="room" id="room-second-closet"><rect x="625" y="70" width="360" height="230"/><text x="805" y="185">Closet</text></g>
-  <g class="room" id="room-second-restroom"><rect x="625" y="305" width="360" height="255"/><text x="805" y="432">Restroom</text></g>
-  <g class="room" id="room-second-hallway"><rect x="60" y="565" width="925" height="135"/><text x="522" y="632">Hallway</text></g>
-  <g class="room" id="room-second-guest-bedroom"><rect x="60" y="705" width="925" height="425"/><text x="522" y="917">Guest Bedroom</text></g>
+  <g class="room" id="room-second-main-bedroom"><polygon points="66,522 477,522 477,939 66,939"/><text x="271" y="732">Main Bedroom</text></g>
+  <g class="room" id="room-second-guest-bedroom"><polygon points="489,522 993,522 993,939 489,939"/><text x="741" y="732">Guest Bedroom</text></g>
+  <g class="room" id="room-second-bathroom"><polygon points="66,73 446,73 446,380 66,380"/><text x="256" y="227">Bathroom</text></g>
+  <g class="room" id="room-second-main-closet"><polygon points="66,387 350,387 350,512 66,512"/><text x="208" y="449">Closet</text></g>
+  <g class="room" id="room-second-guest-closet"><polygon points="615,361 991,361 991,512 615,512"/><text x="803" y="436">Closet</text></g>
+  <g class="room" id="room-second-hall-closet"><polygon points="583,76 657,76 657,225 583,225"/><text x="620" y="150">Closet</text></g>
+  <g class="room" id="room-second-hallway"><polygon points="453,73 578,73 578,230 678,230 678,352 609,352 609,512 360,512 360,385 453,385"/><text x="529" y="305">Hallway</text></g>
+  <g class="room" id="room-second-stairs"><polygon points="681,236 991,236 991,346 681,346"/><text x="836" y="291">Stairs</text></g>
 </svg>

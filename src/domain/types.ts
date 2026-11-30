@@ -23,17 +23,31 @@ export interface CategoryWithCount extends Category {
 export interface ItemSummary {
   code: string;
   name: string;
-  spot: string | null;
-  room_name: string;
-  room_slug: string;
-  floor: Floor;
   updated_at: string;
+  /** 1 when the item is out on display right now (requires a display room). */
+  is_displayed: number;
+  storage_room_name: string;
+  storage_room_slug: string;
+  storage_floor: Floor;
+  storage_spot: string | null;
+  display_room_name: string | null;
+  display_room_slug: string | null;
+  display_floor: Floor | null;
+  display_spot: string | null;
 }
 
 export interface ItemDetail extends ItemSummary {
   description: string | null;
-  room_id: number;
+  storage_room_id: number;
+  display_room_id: number | null;
   updated_by: string | null;
   created_at: string;
   categories: Category[];
+}
+
+/** Where an item is right now: its display place when out, otherwise its storage place. */
+export function currentPlace(i: ItemSummary): { room: string; slug: string; floor: Floor; spot: string | null; out: boolean } {
+  return i.is_displayed === 1 && i.display_room_slug
+    ? { room: i.display_room_name!, slug: i.display_room_slug, floor: i.display_floor!, spot: i.display_spot, out: true }
+    : { room: i.storage_room_name, slug: i.storage_room_slug, floor: i.storage_floor, spot: i.storage_spot, out: false };
 }

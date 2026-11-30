@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { FLOORS, ROOM_SEEDS } from "../src/domain/rooms";
 
@@ -26,5 +27,13 @@ describe("room seeds", () => {
   it("are all inserted by the migrations", () => {
     const sql = Object.values(migrations).join("\n");
     for (const r of ROOM_SEEDS) expect(sql).toContain(`'${r.slug}'`);
+  });
+
+  it("match the database after every migration has been applied", async () => {
+    const { results } = await (env as unknown as { DB: D1Database }).DB
+      .prepare("SELECT floor, slug, name, sort FROM rooms ORDER BY slug")
+      .all<{ floor: string; slug: string; name: string; sort: number }>();
+    const expected = [...ROOM_SEEDS].sort((a, b) => a.slug.localeCompare(b.slug));
+    expect(results).toEqual(expected);
   });
 });

@@ -49,7 +49,7 @@ describe("home page", () => {
     expect(html).toContain('href="/?floor=second"');
     expect(html).toContain('aria-current="page">First floor');
     expect(html).toContain('id="room-first-kitchen"');
-    expect(html).not.toContain('id="room-second-closet"');
+    expect(html).not.toContain('id="room-second-main-closet"');
   });
 
   it("falls back to the first floor for an unknown floor", async () => {
@@ -57,28 +57,28 @@ describe("home page", () => {
   });
 
   it("shows item counts per room", async () => {
-    const room = await testEnv.DB.prepare("SELECT id FROM rooms WHERE slug = 'second-closet'").first<{ id: number }>();
+    const room = await testEnv.DB.prepare("SELECT id FROM rooms WHERE slug = 'second-main-closet'").first<{ id: number }>();
     await testEnv.DB.batch([
-      testEnv.DB.prepare("INSERT INTO items (code, name, room_id) VALUES ('plantest01', 'Coat', ?)").bind(room!.id),
-      testEnv.DB.prepare("INSERT INTO items (code, name, room_id) VALUES ('plantest02', 'Hat', ?)").bind(room!.id),
+      testEnv.DB.prepare("INSERT INTO items (code, name, storage_room_id) VALUES ('plantest01', 'Coat', ?)").bind(room!.id),
+      testEnv.DB.prepare("INSERT INTO items (code, name, storage_room_id) VALUES ('plantest02', 'Hat', ?)").bind(room!.id),
     ]);
     const html = await (await get("/?floor=second")).text();
     expect(html).toContain("2 items</text>");
-    expect(html).toContain("2 items on this floor");
+    expect(html).toContain("2 items here right now");
     expect(html).toContain('class="room has"');
   });
 
   it("highlights a room and switches to its floor", async () => {
-    const html = await (await get("/?room=second-closet")).text();
+    const html = await (await get("/?room=second-main-closet")).text();
     expect(html).toContain('aria-current="page">Second floor');
-    expect(html).toMatch(/class="room (has|empty) hl" id="room-second-closet"/);
-    expect(html).toContain("/new?room=second-closet");
+    expect(html).toMatch(/class="room (has|empty) hl" id="room-second-main-closet"/);
+    expect(html).toContain("/new?room=second-main-closet");
   });
 
   it("links an item page back to its room on the plan", async () => {
     const room = await testEnv.DB.prepare("SELECT id FROM rooms WHERE slug = 'basement'").first<{ id: number }>();
-    await testEnv.DB.prepare("INSERT INTO items (code, name, room_id) VALUES ('2345678abc', 'Box', ?)").bind(room!.id).run();
-    expect(await (await get("/i/2345678abc")).text()).toContain('href="/?room=basement"');
+    await testEnv.DB.prepare("INSERT INTO items (code, name, storage_room_id) VALUES ('2345678abc', 'Box', ?)").bind(room!.id).run();
+    expect(await (await get("/i/2345678abc")).text()).toContain('href="/?room=basement&amp;view=storage"');
   });
 
   it("preselects the room on the add form", async () => {

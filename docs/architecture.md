@@ -57,16 +57,19 @@ CREATE TABLE categories (
 );
 
 CREATE TABLE items (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  code        TEXT NOT NULL UNIQUE,    -- QR id, immutable
-  name        TEXT NOT NULL,
-  description TEXT,
-  room_id     INTEGER NOT NULL REFERENCES rooms(id),
-  spot        TEXT,
-  photo_key   TEXT,
-  updated_by  TEXT,
-  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
-  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  code            TEXT NOT NULL UNIQUE,    -- QR id, immutable
+  name            TEXT NOT NULL,
+  description     TEXT,
+  storage_room_id INTEGER NOT NULL REFERENCES rooms(id),   -- where it lives
+  storage_spot    TEXT,
+  display_room_id INTEGER REFERENCES rooms(id),            -- where it is shown (optional)
+  display_spot    TEXT,
+  is_displayed    INTEGER NOT NULL DEFAULT 0 CHECK (is_displayed IN (0,1)),  -- 1 = out now; needs display_room_id (app rule)
+  photo_key       TEXT,
+  updated_by      TEXT,
+  created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE item_categories (
@@ -75,23 +78,30 @@ CREATE TABLE item_categories (
   PRIMARY KEY (item_id, category_id)
 );
 
-CREATE INDEX items_room_updated ON items (room_id, updated_at DESC);
-CREATE INDEX items_updated      ON items (updated_at DESC);
-CREATE INDEX item_categories_cat ON item_categories (category_id, item_id);
+CREATE INDEX items_room_updated   ON items (storage_room_id, updated_at DESC);
+CREATE INDEX items_display_room   ON items (display_room_id, updated_at DESC);
+CREATE INDEX items_displayed      ON items (is_displayed, updated_at DESC);
+CREATE INDEX items_updated        ON items (updated_at DESC);
+CREATE INDEX item_categories_cat  ON item_categories (category_id, item_id);
 ```
 
-Floor is not stored on items; it is derived through the room. Room counts for the plan come from one `GROUP BY room_id` query. The seed migration inserts the rooms from `spec.md`. D1 enforces foreign keys, so `ON DELETE CASCADE` works; room delete is refused in app code when items exist.
+Migration `0001` created the first version (single `room_id` and `spot`); `0002` redrew the second floor, added the five outdoor rooms, renamed the two columns to `storage_*` and added the display columns. Floor is not stored on items; it is derived through the room.
+
+**Right now** is `CASE WHEN is_displayed = 1 THEN display_room_id ELSE storage_room_id END`. Room counts for the plan come from one `GROUP BY` pass over `items` (not a join per room), so a home page load reads about one row per item and stays far inside D1's free read budget. The seed migration inserts the rooms from `spec.md`, and a test checks the database after all migrations equals `src/domain/rooms.ts`. D1 enforces foreign keys; room delete is refused in app code when items exist. D1 allows at most 100 bound parameters per statement, so bulk actions cap at 80 items per request and category bulk actions use a subquery instead of a code list.
 
 ## Floor plan
 
-Each floor has an SVG whose room shapes carry `id="room-<slug>"`. The server inlines the SVG into the page and adds per-room item counts as `data-count` attributes and a CSS class for empty rooms. A small client script makes shapes tappable (navigates to `/?room=<slug>`) and highlights `?room=` on load. Labels are SVG `<text>` elements. The first floor is traced from the owner's drawing (about 25 ft by 50 ft, portrait), including its two separate staircases; the second floor is a first guess from the room list; the basement is a single rectangle. All three share one viewBox. `src/domain/rooms.ts` is the source of truth for room slugs, and a test keeps it, the SVGs and the seed migration in agreement.
+Each floor has an SVG whose room shapes carry `id="room-<slug>"`. The server inlines the SVG into the page and adds per-room item counts as `data-count` attributes and a CSS class for empty rooms. A small client script makes shapes tappable (navigates to `/?room=<slug>`) and highlights `?room=` on load. Labels are SVG `<text>` elements. The first floor is traced from the owner's drawing (about 25 ft by 50 ft, portrait), including its two separate staircases; the second floor is traced from the owner's sketch (scaled to the same width); the basement is a single rectangle; the outdoor rooms (Front Yard, Stairs to House, Garage, Back Porch, Backyard) are two rows of boxes below the first floor. Each floor has its own viewBox height but the same width, so text sizes match. Room shapes can be any SVG element (`rect`, `polygon`) because the server only needs a `<text x y>` label per room group. `src/domain/rooms.ts` is the source of truth for room slugs, and a test keeps it, the SVGs and the seed migration in agreement.
 
 ## Routes
 
 | Route | Purpose |
 |---|---|
-| `GET /` | Floor plan home (tabs by floor); `?floor=` selects a tab |
-| `GET /items` | List with filters: `room`, `category` (repeatable), `q`, `sort`, `page` |
+| `GET /` | Floor plan home (tabs by floor); `?floor=`, `?view=now\|storage`, `?room=` highlights a room |
+| `GET /items` | List with filters: `room` with `at=now\|storage\|display\|any`, `state=out\|stored`, `category` (repeatable), `q`, `sort`, `page`, `notice` |
+| `POST /items/bulk` | Put selected items away or out (`action`, repeated `code`, `back`) |
+| `POST /i/:code/state` | Put one item out or away |
+| `GET/POST /categories/:id/state` | Confirm and apply put-all-away or put-all-out for a category |
 | `GET /i/:code` | Item page (QR landing) |
 | `GET /i/:code/qr.svg` | QR code encoding `https://<host>/i/:code` |
 | `GET /i/:code/label` | Printable label; `GET /labels?...` print sheet |
@@ -109,6 +119,8 @@ Items are addressed by `code`, so the QR URL is the canonical URL.
 **Add item with photo.** The form's file input draws the image to a canvas (at most 1600 px), calls `toBlob('image/webp', 0.8)` and posts the blob. The Worker checks content type, `RIFF....WEBP` magic bytes and the 300 KB cap, writes to R2 as `items/<code>-<rand>.webp`, then inserts the item and its category links in one `db.batch`. If the batch fails, the R2 object is deleted.
 
 **Scan a label.** The phone camera opens `/i/<code>`. Access either has a session or prompts once; the Worker verifies the JWT and renders the item with a link to its room on the plan.
+
+**Put a category away.** On Categories, "Put all away" opens a confirm page that counts the items that are out; the POST runs one `UPDATE` over the category's items and redirects to the item list with a notice. "Put all out" does the same but only for items that have a display place and reports the rest as skipped.
 
 **Replace photo.** New key, update row, delete the old object. A new key avoids stale edge caches.
 

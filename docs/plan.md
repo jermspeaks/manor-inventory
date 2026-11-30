@@ -4,7 +4,7 @@ Domain: [spec.md](spec.md). Design: [architecture.md](architecture.md). Each pha
 
 ## Status
 
-Phases 0 and 1 are done (2026-11-29). The D1 database, private R2 bucket, Access application and Worker are created and deployed at `manor.05152024.xyz` (Access answers with a login redirect; the remote database has the 16 seeded rooms). Floor-plan SVGs and the room seed exist early (first floor traced, second floor guessed); Phase 3 wires them into the UI. Phase 2 (items and categories) is deployed. Phase 3 (floor plan home screen) is built locally and not yet deployed. Next: Phase 4 (photos), after deciding how Discovery.md's storage vs decoration split affects the model.
+Phases 0 to 3 are done and deployed at `manor.05152024.xyz` (items and categories, the floor plan home screen). Built locally, not yet deployed: **Phase 3b** (below): second floor redrawn from the owner's sketch, outdoor rooms (front yard, stairs to house, garage, back porch, backyard), and the storage place / display place / out-or-put-away model with bulk actions. It needs migration `0002` applied remotely before deploying. Next: Phase 4 (photos).
 
 ## Phase 0: Decisions and cloud setup (S)
 - Resolve the remaining open questions in the spec (which staircase is which, second-floor sketch).
@@ -24,6 +24,12 @@ Phases 0 and 1 are done (2026-11-29). The D1 database, private R2 bucket, Access
 - Floor-plan SVGs already exist (`first.svg` traced, `second.svg` a guess, `basement.svg`); refine with the owner's second-floor sketch.
 - Home page tabs, inlined SVG with room counts, tap to list a room's items, highlight on the item page.
 - Test: every seeded room slug has a matching SVG id and vice versa.
+
+## Phase 3b: Storage and display (M) - done locally
+- Migration `0002`: second-floor rooms, outdoor rooms, `storage_*` and `display_*` columns, `is_displayed`.
+- Item form with two places and an out checkbox; item page with both places and a Put out / Put away button.
+- Plan toggle Right now / Storage; list filters for which place and state; bulk put away/out by selection and by category.
+- Rehearsed the migration on a local database holding a real item (kept its data and moved with its renamed room).
 
 ## Phase 4: Photos (M)
 - Browser WebP conversion (resize to 1600 px, quality 0.8) with a graceful fallback message when `toBlob` WebP is unsupported.

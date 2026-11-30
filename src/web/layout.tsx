@@ -34,15 +34,27 @@ dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; }
 dt { font-weight: 600; }
 dd { margin: 0; }
 .pre { white-space: pre-wrap; }
+fieldset { border: 1px solid var(--muted); border-radius: .5rem; margin: 1rem 0; padding: 0 1rem 1rem; }
+legend { font-weight: 700; padding: 0 .4rem; }
+label.check { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
+.notice { background: var(--accent); color: var(--bg); padding: .5rem .75rem; border-radius: .4rem; margin: .5rem 0; }
+.chip.out { background: var(--hl); color: var(--plum); border-color: var(--hl); font-weight: 600; }
+.pickrow { display: flex; gap: .5rem; align-items: flex-start; }
+.pickrow input { margin-top: 1.1rem; width: 1.2rem; height: 1.2rem; }
+.pickrow .card { flex: 1; }
+.bulkbar { margin-bottom: .5rem; }
+.views { display: flex; gap: .5rem; justify-content: center; margin: .5rem 0 1rem; }
+.views a { padding: .3rem .8rem; border: 1px solid var(--muted); border-radius: 2rem; text-decoration: none; }
+.views a[aria-current=true] { background: var(--sand); color: var(--plum); font-weight: 600; }
 .tabs { display: flex; gap: .5rem; margin-bottom: 1rem; }
 .tabs a { flex: 1; text-align: center; padding: .6rem; border: 1px solid var(--accent); border-radius: .4rem; text-decoration: none; font-weight: 600; }
 .tabs a[aria-current=page] { background: var(--accent); color: var(--bg); }
 .floorplan { width: 100%; max-width: 30rem; height: auto; display: block; margin: 0 auto; }
 .floorplan .room { cursor: pointer; }
-.floorplan .room rect { fill: transparent; stroke: var(--fg); stroke-width: 4; }
-.floorplan .room.has rect { fill: color-mix(in srgb, var(--hl) 40%, transparent); }
-.floorplan .room.hl rect { stroke: var(--accent); stroke-width: 9; fill: color-mix(in srgb, var(--sand) 55%, transparent); }
-.floorplan .room:hover rect, .floorplan .room:focus rect { stroke: var(--accent); }
+.floorplan .room rect, .floorplan .room polygon { fill: transparent; stroke: var(--fg); stroke-width: 4; }
+.floorplan .room.has rect, .floorplan .room.has polygon { fill: color-mix(in srgb, var(--hl) 40%, transparent); }
+.floorplan .room.hl rect, .floorplan .room.hl polygon { stroke: var(--accent); stroke-width: 9; fill: color-mix(in srgb, var(--sand) 55%, transparent); }
+.floorplan .room:hover rect, .floorplan .room:hover polygon, .floorplan .room:focus rect, .floorplan .room:focus polygon { stroke: var(--accent); }
 .floorplan text { fill: var(--fg); font: 600 24px system-ui, sans-serif; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
 .floorplan text.count { font-weight: 400; font-size: 20px; opacity: .8; }
 .floorplan .room.empty text.count { opacity: .5; }

@@ -21,7 +21,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
  * gets a "has" or "empty" class, an item count under its label, and "hl" when it is the highlighted room.
  * Shapes are not parsed, so a room may be any SVG shape as long as its group has a <text x y> label.
  */
-export function renderFloorplan(svg: string, rooms: RoomCount[], highlight?: string): string {
+export function renderFloorplan(svg: string, rooms: RoomCount[], highlight?: string, linkQuery = ""): string {
   const bySlug = new Map(rooms.map((r) => [r.slug, r]));
   return svg.replace(GROUP_RE, (whole, slug: string, inner: string) => {
     const room = bySlug.get(slug);
@@ -31,7 +31,7 @@ export function renderFloorplan(svg: string, rooms: RoomCount[], highlight?: str
     const countText = pos ? `<text class="count" x="${pos[1]}" y="${Number(pos[2]) + 26}">${countLabel}</text>` : "";
     const cls = `room ${room.count > 0 ? "has" : "empty"}${slug === highlight ? " hl" : ""}`;
     return (
-      `<a class="${cls}" id="room-${slug}" href="/items?room=${encodeURIComponent(slug)}" aria-label="${esc(room.name)}, ${countLabel}">` +
+      `<a class="${cls}" id="room-${slug}" href="/items?room=${encodeURIComponent(slug)}${linkQuery ? `&${linkQuery}` : ""}" aria-label="${esc(room.name)}, ${countLabel}">` +
       `${inner}${countText}</a>`
     );
   });

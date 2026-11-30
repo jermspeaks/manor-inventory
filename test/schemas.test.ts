@@ -9,22 +9,40 @@ const form = (pairs: [string, string][]) => {
 
 describe("parseItemForm", () => {
   it("trims, nulls blanks and dedupes categories", () => {
-    const r = parseItemForm(form([["name", "  Wreath "], ["room_id", "3"], ["spot", " "], ["description", ""], ["category_id", "2"], ["category_id", "2"], ["category_id", "5"]]));
-    expect(r).toEqual({ ok: true, value: { name: "Wreath", roomId: 3, spot: null, description: null, categoryIds: [2, 5] } });
+    const r = parseItemForm(form([["name", "  Wreath "], ["storage_room_id", "3"], ["storage_spot", " "], ["description", ""], ["category_id", "2"], ["category_id", "2"], ["category_id", "5"]]));
+    expect(r).toEqual({
+      ok: true,
+      value: { name: "Wreath", storageRoomId: 3, storageSpot: null, displayRoomId: null, displaySpot: null, isDisplayed: false, description: null, categoryIds: [2, 5] },
+    });
   });
 
-  it("requires a name and a room", () => {
-    const r = parseItemForm(form([["name", "   "], ["room_id", ""]]));
+  it("accepts a display place and the out flag", () => {
+    const r = parseItemForm(form([["name", "Wreath"], ["storage_room_id", "1"], ["display_room_id", "4"], ["display_spot", "front door"], ["is_displayed", "1"]]));
+    expect(r.ok && r.value).toMatchObject({ displayRoomId: 4, displaySpot: "front door", isDisplayed: true });
+  });
+
+  it("cannot be out without a display room", () => {
+    const r = parseItemForm(form([["name", "Wreath"], ["storage_room_id", "1"], ["is_displayed", "1"]]));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.displayRoomId).toContain("displayed");
+  });
+
+  it("rejects a display spot with no display room", () => {
+    const r = parseItemForm(form([["name", "Wreath"], ["storage_room_id", "1"], ["display_spot", "mantel"]]));
+    expect(r.ok).toBe(false);
+  });
+
+  it("requires a name and a storage room", () => {
+    const r = parseItemForm(form([["name", "   "], ["storage_room_id", ""]]));
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.errors.name).toBeTruthy();
-      expect(r.errors.roomId).toBeTruthy();
+      expect(r.errors.storageRoomId).toBeTruthy();
     }
   });
 
   it("rejects an over-long name", () => {
-    const r = parseItemForm(form([["name", "x".repeat(121)], ["room_id", "1"]]));
-    expect(r.ok).toBe(false);
+    expect(parseItemForm(form([["name", "x".repeat(121)], ["storage_room_id", "1"]])).ok).toBe(false);
   });
 });
 

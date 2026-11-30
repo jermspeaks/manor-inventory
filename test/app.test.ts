@@ -40,6 +40,6 @@ describe("access", () => {
 describe("health", () => {
   it("reports the seeded rooms", async () => {
     const res = await app.request("/healthz", {}, dev);
-    expect(await res.json()).toEqual({ ok: true, rooms: 16 });
+    expect(await res.json()).toEqual({ ok: true, rooms: 24 });
   });
 });

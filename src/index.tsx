@@ -4,7 +4,7 @@ import type { AppEnv } from "./env";
 import { requireAccess } from "./web/access";
 import { categories } from "./web/categories";
 import { FLOORS, type Floor } from "./domain/rooms";
-import { listRoomsWithCounts } from "./repo/rooms";
+import { listRooms, roomCounts, type PlanView } from "./repo/rooms";
 import { FLOORPLANS, renderFloorplan } from "./web/floorplan";
 import { FLOOR_LABEL, items } from "./web/items";
 import { Layout } from "./web/layout";
@@ -21,7 +21,9 @@ app.get("/healthz", async (c) => {
 });
 
 app.get("/", async (c) => {
-  const rooms = await listRoomsWithCounts(c.env.DB);
+  const view: PlanView = c.req.query("view") === "storage" ? "storage" : "now";
+  const [roomList, counts] = await Promise.all([listRooms(c.env.DB), roomCounts(c.env.DB, view)]);
+  const rooms = roomList.map((r) => ({ ...r, item_count: counts.get(r.id) ?? 0 }));
   const requested = c.req.query("floor");
   const highlight = c.req.query("room") || undefined;
   // A highlighted room picks its own floor, so a link from an item page lands on the right tab.
@@ -37,19 +39,25 @@ app.get("/", async (c) => {
     FLOORPLANS[floor],
     onFloor.map((r) => ({ slug: r.slug, name: r.name, count: r.item_count })),
     highlighted?.slug,
+    `at=${view}`,
   );
+  const viewQuery = view === "storage" ? "&view=storage" : "";
   return c.html(
     <Layout title="Floor plan">
       <nav class="tabs" aria-label="Floor">
         {FLOORS.map((f) => (
-          <a href={`/?floor=${f}`} aria-current={f === floor ? "page" : undefined}>
+          <a href={`/?floor=${f}${viewQuery}`} aria-current={f === floor ? "page" : undefined}>
             {FLOOR_LABEL[f]}
           </a>
         ))}
       </nav>
+      <nav class="views" aria-label="What to count">
+        <a href={`/?floor=${floor}`} aria-current={view === "now" ? "true" : undefined}>Right now</a>
+        <a href={`/?floor=${floor}&view=storage`} aria-current={view === "storage" ? "true" : undefined}>Storage</a>
+      </nav>
       <div dangerouslySetInnerHTML={{ __html: plan }} />
       <p class="muted" style="text-align:center">
-        {total} item{total === 1 ? "" : "s"} on this floor · tap a room to see them
+        {total} item{total === 1 ? "" : "s"} {view === "now" ? "here right now" : "stored on this floor"} · tap a room to see them
       </p>
       <p class="row" style="justify-content:center">
         <a class="btn" href="/items">All items</a>

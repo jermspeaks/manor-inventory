@@ -7,17 +7,17 @@ export async function listRooms(db: D1Database): Promise<Room[]> {
   return results;
 }
 
-export interface RoomWithCount extends Room {
-  item_count: number;
-}
+export type PlanView = "now" | "storage";
 
-export async function listRoomsWithCounts(db: D1Database): Promise<RoomWithCount[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT r.id, r.floor, r.slug, r.name, r.sort, COUNT(i.id) AS item_count
-       FROM rooms r LEFT JOIN items i ON i.room_id = r.id
-       GROUP BY r.id ORDER BY CASE r.floor WHEN 'first' THEN 1 WHEN 'second' THEN 2 ELSE 3 END, r.sort`,
-    )
-    .all<RoomWithCount>();
-  return results;
+/**
+ * Item count per room id. `now` counts each item in the room it is in right now (display place when out,
+ * storage place otherwise); `storage` counts by storage place. One pass over items, so D1 reads stay small.
+ */
+export async function roomCounts(db: D1Database, view: PlanView): Promise<Map<number, number>> {
+  const sql =
+    view === "storage"
+      ? "SELECT storage_room_id AS room_id, COUNT(*) AS n FROM items GROUP BY storage_room_id"
+      : "SELECT CASE WHEN is_displayed = 1 THEN display_room_id ELSE storage_room_id END AS room_id, COUNT(*) AS n FROM items GROUP BY 1";
+  const { results } = await db.prepare(sql).all<{ room_id: number; n: number }>();
+  return new Map(results.map((r) => [r.room_id, r.n]));
 }
