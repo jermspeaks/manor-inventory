@@ -1,42 +1,41 @@
 # Plan
 
-Domain rules: `spec.md`. Design: `architecture.md`. Each phase ends with something usable. Sizes: S under half a day, M about a day, L more.
+Domain: `spec.md`. Design: `architecture.md`. Each phase ends with something usable. Sizes: S under half a day, M about a day, L more.
 
-## Phase 0: Decisions (S)
-- Answer the open questions in `spec.md` (access model, rooms, single category, floor plan, domain).
-- Create Cloudflare resources: D1 database, private R2 bucket, Access application. Record names in `docs/operations.md`.
+## Phase 0: Decisions and cloud setup (S)
+- Resolve the remaining open questions in `spec.md` (second-floor sketch, hallway/stairs, tea room).
+- Create D1 database, private R2 bucket, Worker route for `manor.05152024.xyz`, and an Access application with a two-email allow policy. Record names in `docs/operations.md`.
 
 ## Phase 1: Skeleton (M)
-- Cargo workspace (`core`, `worker`), `rust-toolchain.toml`, `.gitignore`, `.env.example`, `wrangler.toml` (custom domain only).
-- Migration `0001_init.sql` (tables in `architecture.md`).
-- `core`: `Floor`, `Code` (generation + validation), `NewItem` validation, unit tests.
-- Worker: health route, D1 binding, Access JWT verification (fail closed), local dev via `.dev.vars`.
+- `package.json`, TypeScript, Hono, `wrangler.jsonc` (custom domain only), Vitest with the Workers pool, `.gitignore`, `.dev.vars.example`.
+- Migration `0001_init.sql`: tables plus the room seed.
+- Access JWT middleware (fail closed; dev bypass flag), health route, base layout (mobile first, light/dark).
 
-## Phase 2: Items without photos (M)
-- Create, view (`/i/:code`), edit, delete, list with floor/category filters and pagination.
-- Categories CRUD with the "refuse delete when in use" rule.
-- Basic mobile-first maud layout, light/dark.
+## Phase 2: Domain and items without photos (M)
+- `domain/`: `Floor`, `Code` generator (10 chars, unambiguous alphabet) and zod schemas, with unit tests.
+- `repo/`: items, rooms, categories. Create, view `/i/:code`, edit, delete, list with room and category filters and pagination.
+- Categories CRUD with many-to-many assignment; delete confirm shows affected count.
 
-## Phase 3: Photos (M)
-- Browser WebP conversion (resize to 1600 px, quality 0.8).
-- Upload endpoint: magic-byte and size checks, R2 write, rollback on D1 failure, replace and delete cleanup.
-- `/photos/:key` with long cache.
+## Phase 3: Floor plans (M to L)
+- Trace the first floor into `first.svg` from the provided drawing; draw `second.svg` and `basement.svg`.
+- Home page tabs, inlined SVG with room counts, tap to list a room's items, highlight on the item page.
+- Test: every seeded room slug has a matching SVG id and vice versa.
 
-## Phase 4: QR and labels (M)
-- `qrcode` SVG endpoint, QR on the item page, printable label, print sheet for a filtered list.
-- Test: decode the generated SVG/PNG round-trip in a unit test; scan a real printed label on a phone.
+## Phase 4: Photos (M)
+- Browser WebP conversion (resize to 1600 px, quality 0.8) with a graceful fallback message when `toBlob` WebP is unsupported.
+- Upload endpoint: magic-byte and size checks, R2 write, rollback on failure, replace and delete cleanup; `/photos/:key` with cache.
 
-## Phase 5: Search, floor view, export (M)
-- Search by name and description (`LIKE`, fine at this size), sort options.
-- `/floors` grouped by spot. `/export.json`.
+## Phase 5: QR and labels (M)
+- QR SVG endpoint, QR on the item page, printable label, print sheet for a filtered list.
+- Test: decode the generated QR in a unit test; scan a real printed label on a phone.
 
-## Phase 6: Hardening and deploy (M)
-- Playwright e2e against `wrangler dev` (throwaway D1/R2): CRUD, photo upload, access fail-closed.
-- Edge caching with purge on write. `docs/free-tier.md` and `docs/operations.md` (backups, Time Travel).
-- Billing alert on R2. Deploy only when asked; apply migrations remotely before deploying code that needs them.
+## Phase 6: Search, holiday view, export (S)
+- Search by name and description (`LIKE` is fine at this size), sort options, holiday category filter, `/export.json`.
+
+## Phase 7: Hardening and deploy (M)
+- Playwright e2e against `wrangler dev` with throwaway D1/R2: item CRUD, photo upload, floor plan navigation, access fails closed.
+- `docs/free-tier.md` and `docs/operations.md` (backups, D1 Time Travel). R2 billing alert.
+- Deploy only when asked; apply migrations remotely before deploying code that needs them.
 
 ## Later / maybe
-- Rooms as entities and a drawn floor plan.
-- Multiple photos, quantity, value, warranty.
-- Read-only share link for insurance or moving.
-- CLI bulk import from a spreadsheet.
+- Multiple photos, quantity, value, warranty. In-UI room editor. Share link for insurance or moving. Bulk import from a spreadsheet.

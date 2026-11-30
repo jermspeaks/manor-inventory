@@ -1,101 +1,131 @@
 # Architecture
 
-Same shape as [catalogged](~/projects/catalogged) (Rust Worker, D1, R2, SSR, Cloudflare Access), adapted for a private inventory. Domain rules live in `spec.md`.
+TypeScript on Cloudflare Workers: server-rendered HTML, D1 for data, R2 for photos, Cloudflare Access for auth. It keeps catalogged's operating model (Access plus in-Worker JWT check, edge caching, e2e against `wrangler dev`) but swaps Rust for TypeScript. Domain rules live in `spec.md`.
 
 ## Stack
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Runtime | Cloudflare Worker in Rust (`workers-rs` + `axum`) | Compiled to WASM with `worker-build` |
-| Rendering | `maud` SSR, small vanilla JS | No hydrating framework. HTMX optional for forms |
-| Data | D1 (SQLite) | `items`, `categories` |
-| Images | R2, WebP only | Converted in the browser (canvas `toBlob('image/webp')`); Worker never encodes |
-| QR | `qrcode` crate in `crates/core`, SVG output | Pure Rust, tiny CPU cost, cached at the edge |
-| Auth | Cloudflare Access on everything, plus JWT verification in the Worker | Fail closed unless `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are set |
-| Caching | Item pages and QR SVGs: Cache API, purged on write | Photos: long `Cache-Control` |
+| Runtime | Cloudflare Worker (TypeScript) | Free plan, custom domain only |
+| Framework | Hono | Routing, middleware, and `hono/jsx` for server-side rendering |
+| Rendering | SSR via `hono/jsx`, small vanilla client scripts | No hydrating framework. Client JS only for WebP conversion and floor-plan interaction |
+| Data | D1 (SQLite) | Plain prepared statements via a thin repository layer; migrations with `wrangler d1 migrations` |
+| Validation | `zod` | One schema per command, shared by form parsing and tests |
+| Images | R2, WebP only | Browser converts via canvas `toBlob('image/webp')`; the Worker validates magic bytes and size, never encodes |
+| QR | `qrcode` (npm) generating SVG strings | Pure JS, no canvas; cheap, and cached at the edge |
+| Floor plans | Hand-authored SVG per floor, bundled as text modules | Each room is a `<path>` or `<rect>` with `id="room-<slug>"` |
+| Auth | Cloudflare Access plus JWT verification in the Worker (`jose`) | Fails closed unless `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are set |
+| Tests | Vitest with `@cloudflare/vitest-pool-workers`; Playwright for e2e | |
+| Styling | Plain CSS with variables, light/dark | No build-time CSS framework needed |
 
-## Workspace layout
+Confirm library APIs against current docs (Context7) when scaffolding; versions are not pinned here.
+
+## Layout
 
 ```
-crates/core     domain types and rules, no runtime deps: Item, Category, Floor, Code, validation, QR rendering, access claims
-crates/worker   axum app: routes, D1 and R2 adapters, maud views. wrangler.toml lives here
-crates/cli      optional: bulk import/export against the admin API (later)
-migrations/     numbered, append-only D1 migrations
-e2e/            Playwright tests against `wrangler dev` with throwaway D1/R2
+src/
+  domain/       pure types and rules: Item, Room, Category, Floor, Code, zod schemas. No Cloudflare imports
+  repo/         D1 and R2 adapters: items, rooms, categories, photos
+  web/          Hono routes, middleware (access, cache), JSX views, client scripts
+  floorplans/   basement.svg, first.svg, second.svg
+  index.ts      Worker entry
+migrations/     numbered, append-only SQL
+test/           unit and worker-pool tests
+e2e/            Playwright
+wrangler.jsonc
 docs/           free-tier.md, operations.md
 ```
 
-The domain layer (`core`) knows nothing about Cloudflare. The worker translates HTTP and D1 rows to and from core types. Enum string values (`basement`, `first`, `second`) match the CHECK constraints in `migrations/`.
+`domain/` knows nothing about Cloudflare, so it is testable in plain Vitest. `repo/` is the only place that touches `env.DB` and `env.PHOTOS`.
 
 ## Data model
 
 ```sql
+CREATE TABLE rooms (
+  id    INTEGER PRIMARY KEY AUTOINCREMENT,
+  floor TEXT NOT NULL CHECK (floor IN ('basement','first','second')),
+  slug  TEXT NOT NULL UNIQUE,         -- matches id="room-<slug>" in the floor's SVG
+  name  TEXT NOT NULL,
+  sort  INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE TABLE categories (
-  id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  name       TEXT NOT NULL COLLATE NOCASE UNIQUE,
-  kind       TEXT NOT NULL DEFAULT 'general' CHECK (kind IN ('general','holiday')),
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  id   INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  kind TEXT NOT NULL DEFAULT 'general' CHECK (kind IN ('general','holiday'))
 );
 
 CREATE TABLE items (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  code        TEXT NOT NULL UNIQUE,          -- QR id, immutable
+  code        TEXT NOT NULL UNIQUE,    -- QR id, immutable
   name        TEXT NOT NULL,
   description TEXT,
-  floor       TEXT NOT NULL CHECK (floor IN ('basement','first','second')),
+  room_id     INTEGER NOT NULL REFERENCES rooms(id),
   spot        TEXT,
-  category_id INTEGER REFERENCES categories(id),
-  photo_key   TEXT,                          -- R2 object key
+  photo_key   TEXT,
+  updated_by  TEXT,
   created_at  TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
-CREATE INDEX items_floor_updated    ON items (floor, updated_at DESC);
-CREATE INDEX items_category_updated ON items (category_id, updated_at DESC);
-CREATE INDEX items_updated          ON items (updated_at DESC);
+
+CREATE TABLE item_categories (
+  item_id     INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+  category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+  PRIMARY KEY (item_id, category_id)
+);
+
+CREATE INDEX items_room_updated ON items (room_id, updated_at DESC);
+CREATE INDEX items_updated      ON items (updated_at DESC);
+CREATE INDEX item_categories_cat ON item_categories (category_id, item_id);
 ```
 
-Retired codes: deletion removes the row, but codes are 10 random characters from a 32-char alphabet (about 50 bits), so reuse is not a practical concern and no tombstone table is needed.
+Floor is not stored on items; it is derived through the room. Room counts for the plan come from one `GROUP BY room_id` query. The seed migration inserts the rooms from `spec.md`. D1 enforces foreign keys, so `ON DELETE CASCADE` works; room delete is refused in app code when items exist.
+
+## Floor plan
+
+Each floor has an SVG whose room shapes carry `id="room-<slug>"`. The server inlines the SVG into the page and adds per-room item counts as `data-count` attributes and a CSS class for empty rooms. A small client script makes shapes tappable (navigates to `/?room=<slug>`) and highlights `?room=` on load. Labels are SVG `<text>` elements. The first floor is traced from the owner's drawing (about 25 ft by 50 ft, portrait); the second floor is drawn from the room list; the basement is a single rectangle.
 
 ## Routes
 
 | Route | Purpose |
 |---|---|
-| `GET /` | Item list with filters (`floor`, `category`, `q`, `sort`, `page`) |
-| `GET /floors` | Floor view: items by floor, grouped by spot |
+| `GET /` | Floor plan home (tabs by floor); `?floor=` selects a tab |
+| `GET /items` | List with filters: `room`, `category` (repeatable), `q`, `sort`, `page` |
 | `GET /i/:code` | Item page (QR landing) |
-| `GET /i/:code/qr.svg` | QR code, encodes `https://<host>/i/:code` |
-| `GET /i/:code/label` | Printable label |
-| `GET /new`, `POST /items` | Create (multipart: fields + WebP photo) |
+| `GET /i/:code/qr.svg` | QR code encoding `https://<host>/i/:code` |
+| `GET /i/:code/label` | Printable label; `GET /labels?...` print sheet |
+| `GET /new`, `POST /items` | Create (multipart: fields plus WebP blob) |
 | `GET /i/:code/edit`, `POST /i/:code` | Edit |
 | `POST /i/:code/delete` | Delete item and photo |
 | `GET/POST /categories` | List, create, rename, delete |
-| `GET /photos/:key` | Photo from R2, long cache |
+| `GET /photos/:key` | Photo from R2 with long cache |
 | `GET /export.json` | Backup |
 
-Items are addressed by `code` in URLs, not by numeric id, so the QR URL is the canonical URL.
+Items are addressed by `code`, so the QR URL is the canonical URL.
 
 ## Key flows
 
-**Add item with photo.** The form's file input hands the image to a canvas, which resizes to at most 1600 px and calls `toBlob('image/webp', 0.8)`. The form posts the WebP blob. The Worker checks content type, magic bytes (`RIFF....WEBP`) and size cap, writes it to R2 under `items/<code>.webp`, then inserts the row. If the D1 insert fails, the R2 object is deleted.
+**Add item with photo.** The form's file input draws the image to a canvas (at most 1600 px), calls `toBlob('image/webp', 0.8)` and posts the blob. The Worker checks content type, `RIFF....WEBP` magic bytes and the 300 KB cap, writes to R2 as `items/<code>-<rand>.webp`, then inserts the item and its category links in one `db.batch`. If the batch fails, the R2 object is deleted.
 
-**Scan a label.** Phone camera reads the URL, opens `/i/<code>`. Access has an active session (or prompts once), the Worker verifies the JWT, loads the item by `code`, renders the page.
+**Scan a label.** The phone camera opens `/i/<code>`. Access either has a session or prompts once; the Worker verifies the JWT and renders the item with a link to its room on the plan.
 
-**Replace photo.** New key `items/<code>-<rand>.webp`, update the row, delete the old object. A fresh key avoids stale edge caches.
+**Replace photo.** New key, update row, delete the old object. A new key avoids stale edge caches.
 
 ## Cloudflare resources
 
-- Worker `manor-inventory` with custom domain only (`workers_dev = false`, `preview_urls = false`).
-- D1 database `manor-inventory`, migrations dir `../../migrations`.
-- R2 bucket `manor-inventory-photos`, **private**, served through the Worker (`/photos/:key`) so Access protects photos too. (catalogged uses a public bucket; that is wrong here because the inventory is private.)
-- Access application covering the whole hostname, with a one-user allow policy.
+- Worker `manor-inventory`, custom domain `manor.05152024.xyz` only (`workers_dev: false`, `preview_urls: false`).
+- D1 database `manor-inventory`; R2 bucket `manor-inventory-photos`, **private**, served through the Worker so Access protects photos.
+- Access application covering the whole hostname; allow policy listing two emails.
+- Secrets/vars: `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` (vars); no third-party API keys needed.
 
 ## Free-tier guardrails
 
-Same rules as catalogged: never upgrade to Workers Paid; paginate and index every list; WebP cap enforced server-side; Cache API in front of D1 and R2; no image encoding in the Worker. At about 150 KB a photo, 2,000 items is about 300 MB of the 10 GB R2 allowance. Single user, so request volume is far below limits. R2 is the only billable resource; set a billing alert.
+Never upgrade to Workers Paid. Paginate and index every list; D1 bills rows scanned. Cache photos (`Cache-Control: private, max-age` plus Cache API) so repeat views are not R2 reads. Cap photo size server-side. Two users make request limits irrelevant; R2 is the only billable resource (at ~150 KB a photo, 2,000 items is about 300 MB of the 10 GB), so set a billing alert. The Worker CPU limit (10 ms) is why QR generation must stay small (SVG of a short URL is fine) and images are never encoded server-side.
 
 ## Decisions and trade-offs
 
-- **Rust again** for consistency with catalogged and shared know-how. Cost: slower builds and WASM-only worker target. Alternative (TypeScript Worker with Hono) would be faster to iterate; revisit if Rust slows the UI work.
-- **Random code in QR, not the slug.** Labels are physical and permanent; names change.
-- **Photos through the Worker, not a public bucket.** Costs a Worker request per uncached photo but keeps the house private.
-- **Floors are an enum.** Three floors are fixed; an entity would add CRUD for no value. If Rooms are added later, they become a table with a `floor` column and `items.room_id`.
+- **TypeScript and Hono** for fast iteration on a UI-heavy app; Rust's advantages in catalogged (shared types with a CLI) do not apply here.
+- **Random code in QR, not slug.** Labels are physical and permanent.
+- **Photos through the Worker, private bucket.** One Worker request per uncached photo, in exchange for privacy.
+- **Rooms in D1, geometry in SVG.** Counts and CRUD are data; shapes are art. They join on `slug`. The cost is that a new room needs an SVG edit plus a migration, acceptable for a house.
+- **Many-to-many categories** instead of a single category; holiday is a `kind`, not a separate concept.
