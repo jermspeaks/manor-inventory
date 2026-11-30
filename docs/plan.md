@@ -4,7 +4,7 @@ Domain: [spec.md](spec.md). Design: [architecture.md](architecture.md). Each pha
 
 ## Status
 
-Phases 0 to 5 are done and deployed at `manor.05152024.xyz` (items, categories, floor plans, storage and display places, bulk put-away, photos, QR codes and labels). **Phase 6 (search, holidays, export) is built and tested locally, not yet deployed.** It needs no migration. Left for you: print a real label and scan it (Phase 5). Next: Phase 7 (hardening: end-to-end tests, review, backups).
+Phases 0 to 6 are done and deployed at `manor.05152024.xyz`. **Phase 7 (hardening) is done locally and not yet deployed**: security headers, friendly error pages, an open-redirect fix, 30 browser tests, a tested backup script and a free-tier review. It needs no migration. Left for you: print a real label and scan it; set the R2 billing alert (dashboard); optionally try a photo on the live site.
 
 ## Phase 0: Decisions and cloud setup (S)
 - Resolve the remaining open questions in the spec (which staircase is which, second-floor sketch).
@@ -45,9 +45,13 @@ Phases 0 to 5 are done and deployed at `manor.05152024.xyz` (items, categories, 
 - `/holidays`: per holiday category, how many items, how many are out, where they are out now and where the rest are stored (each a link into the filtered list), and one-tap Put out / Put away.
 - `/export.json`: a full backup (items with places, state, categories and photo key, plus categories and rooms), linked from every page footer. Built as JSON text inside D1 in chunks of 400 and stitched together, so it costs almost no Worker CPU. Verified across chunk boundaries with 1,000 items.
 
-## Phase 7: Hardening and deploy (M)
-- Playwright e2e against `wrangler dev` with throwaway D1/R2: item CRUD, photo upload, floor plan navigation, access fails closed.
-- Review `free-tier.md` and `operations.md` against real usage (backups, D1 Time Travel). R2 billing alert.
+## Phase 7: Hardening and deploy (M) - done locally
+- **Browser tests** (`e2e/`, Playwright with the installed Chrome, two throwaway Workers): 14 prove every route, a POST and a forged token are refused without Access, with security headers still set; 16 walk one item from creation to deletion (big photo shrunk to WebP in the browser, QR scanned off the screen, floor plan counts follow put-out and storage, search, holidays, bulk, labels and print mode, edit, export, delete, 375 px layouts, 404 page). The same story in the dev server found two test mistakes but no app bugs.
+- **Review found and fixed:** the bulk-action redirect could be turned into an open redirect (`/items/..//evil.example`); now the address is resolved and only `/items` is accepted. The error handler turned the CSRF check's 403 into a 500; deliberate HTTP errors now keep their status. All raw HTML and dynamic SQL was audited: nothing user-controlled reaches either.
+- **Added:** security headers on every response (CSP with `default-src 'self'` and no framing, nosniff, same-origin referrer policy, permissions policy), `private, no-cache` on pages, a friendly 404 and a 500 page that hides details and logs them (`wrangler tail`).
+- **Backups:** `scripts/backup.sh` (D1 SQL dump, read-only, git-ignored) tested by restoring it into a fresh database; Time Travel and the JSON export documented in operations.md.
+- **Free-tier review** against real numbers in free-tier.md. Edge caching deliberately not built (reasons there).
+- Not done, on purpose: a GitHub Action (you push to main and run the checks locally; say the word and I will add one that runs typecheck, unit and browser tests on every push).
 - Deploy only when asked; apply migrations remotely before deploying code that needs them.
 
 ## Later / maybe

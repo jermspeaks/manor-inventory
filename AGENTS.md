@@ -27,7 +27,7 @@ npm run typecheck       # tsc --noEmit (run `npm run types` after changing wrang
 cp .dev.vars.example .dev.vars && npm run migrate:local && npm run dev
 ```
 
-Playwright e2e arrives in Phase 7.
+`npm run e2e:install` once, then `npm run e2e`: 30 Playwright tests in the installed Chrome against two throwaway local Workers (needs Google Chrome; never touches production). `./scripts/backup.sh` dumps the production database to `backups/` (git-ignored).
 
 ## Rules
 
@@ -38,6 +38,7 @@ Playwright e2e arrives in Phase 7.
 - **QR codes encode `/i/<code>`.** The code is random and immutable, never derived from the name and never reused.
 - Use domain terms from `docs/spec.md`: Item, Floor, Room, Spot, Storage place, Display place, Out / put away, Category, Code, Photo, Floor plan.
 - An item can only be out (`is_displayed = 1`) if it has a display room; putting out never changes the storage place. Bulk actions respect this and report skipped items.
+- Every change must keep `npm run typecheck`, `npm test` and `npm run e2e` green. Redirects built from user input must be resolved with `URL` and checked against an exact allowed path. Unexpected errors must never show details to the visitor.
 - Search and export: keep search to four words and category filters to 20 (parameter budget), and keep the export built as text in SQL, not parsed in JavaScript (CPU budget).
 - D1 allows 100 bound parameters per statement: cap bulk code lists (`MAX_BULK`) and use subqueries for whole-category actions. Count rooms with one `GROUP BY` over items, not a join per room.
 - Every room slug must exist in `src/domain/rooms.ts`, the seed migration and a floor SVG; `test/rooms.test.ts` enforces it. Before the first deploy the seed in `0001_init.sql` may be edited; after that, use a new migration.

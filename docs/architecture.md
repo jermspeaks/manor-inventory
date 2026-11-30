@@ -141,6 +141,14 @@ Items are addressed by `code`, so the QR URL is the canonical URL.
 - Access application covering the whole hostname; allow policy listing two emails.
 - Secrets/vars: `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` (vars); no third-party API keys needed.
 
+## Hardening
+
+- **Headers** (middleware in `src/index.tsx`, set on every response including the Access refusals): `Content-Security-Policy` (`default-src 'self'`, images from self/blob/data, no framing, no plugins, `base-uri 'none'`; scripts need `'unsafe-inline'` because they are small constants in the pages), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, a locked-down `Permissions-Policy`. Pages get `Cache-Control: private, no-cache`; photos and QR images set their own long cache. `form-action` is deliberately not restricted so an expired Access session can redirect a form post to the login page.
+- **Errors:** `app.notFound` and `app.onError` render pages in the normal layout. Unexpected errors show no detail and are logged; `HTTPException`s (the CSRF 403) keep their status.
+- **Redirects:** the only redirect built from user input (the bulk action's return address) is resolved with `URL` and accepted only if it is exactly `/items`.
+- **Untrusted input:** all SQL uses bound parameters (dynamic parts are fixed strings or `?` lists); all text is escaped by `hono/jsx`; the few `dangerouslySetInnerHTML` uses are constants or our own SVGs with room names escaped; uploads are checked for size and WebP magic bytes before storage and are only ever served as `image/webp` with `nosniff`.
+- **Tests:** `test/hardening.test.ts` (headers, error pages), `test/routes.test.ts` (open redirect, CSRF), `e2e/tests/access.spec.ts` (everything refused without a token).
+
 ## Free-tier guardrails
 
 Never upgrade to Workers Paid. Paginate and index every list; D1 bills rows scanned. Cache photos (`Cache-Control: private, max-age` plus Cache API) so repeat views are not R2 reads. Cap photo size server-side. Two users make request limits irrelevant; R2 is the only billable resource (at about 150 KB a photo plus an 8 KB thumbnail, 2,000 items is about 320 MB of the 10 GB), so set a billing alert. The Worker CPU limit (10 ms) is why QR generation must stay small (SVG of a short URL is fine) and images are never encoded server-side.

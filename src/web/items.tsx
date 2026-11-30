@@ -357,11 +357,11 @@ items.post("/items/bulk", async (c) => {
   const fd = await c.req.formData();
   const action = fd.get("action") === "out" ? "out" : "away";
   const codes = fd.getAll("code").filter((v): v is string => typeof v === "string" && isCode(v));
-  const rawBack = String(fd.get("back") ?? "/items");
-  // Only ever redirect back into our own item list.
-  const back = rawBack.startsWith("/items") && !rawBack.startsWith("//") ? rawBack : "/items";
+  // Redirect only into our own item list. Resolve the address first and check the result: a string check on the
+  // raw value is not enough ("/items/..//evil.example" starts with /items but resolves to //evil.example).
+  const resolved = new URL(String(fd.get("back") ?? "/items"), "http://placeholder.invalid");
+  const url = resolved.host === "placeholder.invalid" && resolved.pathname === "/items" ? resolved : new URL("/items", "http://placeholder.invalid");
   const { changed, skipped } = await setDisplayed(c.env.DB, codes, action === "out", c.get("user"));
-  const url = new URL(back, "http://x");
   url.searchParams.set("notice", `${action}:${Math.min(changed, 999)}:${Math.min(skipped, 999)}`);
   return c.redirect(`${url.pathname}${url.search}`, 303);
 });

@@ -5,3 +5,7 @@ worker-configuration.d.ts
 dist/
 e2e/.state/
 .DS_Store
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
+backups/

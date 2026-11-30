@@ -248,6 +248,29 @@ describe("storage and display", () => {
     expect(await (await get("/items?notice=out:1:1")).text()).toContain("Put out 1 item. 1 skipped");
   });
 
+  it("cannot be used as an open redirect", async () => {
+    for (const back of [
+      "/items/..//evil.example",
+      "/items/../../evil.example",
+      "//evil.example/items",
+      "https://evil.example/items",
+      "/items@evil.example",
+      "/itemsevil",
+      "\\\\evil.example",
+      "/items/../categories",
+      "javascript:alert(1)",
+    ]) {
+      const res = await post("/items/bulk", { action: "away", back });
+      const location = res.headers.get("location")!;
+      expect(location, `back=${back}`).toMatch(/^\/items\?notice=away%3A0%3A0$/);
+    }
+  });
+
+  it("keeps the list's filters when going back", async () => {
+    const res = await post("/items/bulk", { action: "away", back: "/items?room=basement&state=out&page=2" });
+    expect(res.headers.get("location")).toBe("/items?room=basement&state=out&page=2&notice=away%3A0%3A0");
+  });
+
   it("only redirects bulk actions back into the item list", async () => {
     const res = await post("/items/bulk", { action: "away", back: "https://evil.example/" });
     expect(res.headers.get("location")).toMatch(/^\/items\?/);

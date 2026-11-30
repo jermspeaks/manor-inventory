@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { csrf } from "hono/csrf";
+import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "./env";
 import { requireAccess } from "./web/access";
 import { categories } from "./web/categories";
@@ -14,6 +15,25 @@ import { photos } from "./web/photos";
 import { Layout } from "./web/layout";
 
 const app = new Hono<AppEnv>();
+
+// Security headers on every response, including the 401/503 from the Access check.
+app.use("*", async (c, next) => {
+  await next();
+  const h = c.res.headers;
+  h.set("X-Content-Type-Options", "nosniff");
+  h.set("X-Frame-Options", "DENY");
+  h.set("Referrer-Policy", "same-origin");
+  h.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+  // Nothing loads from, or posts data to, anywhere but this site. Inline scripts are our own small constants
+  // (and one `onchange`), so 'unsafe-inline' is needed for scripts; the other directives still matter.
+  h.set(
+    "Content-Security-Policy",
+    "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; " +
+      "connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+  );
+  // Pages are private and change often; photos and QR images set their own long cache headers.
+  if (!h.has("Cache-Control")) h.set("Cache-Control", "private, no-cache");
+});
 
 app.use("*", requireAccess);
 // State-changing form posts must come from our own origin.
@@ -79,5 +99,31 @@ app.route("/", photos);
 app.route("/", labels);
 app.route("/", holidays);
 app.route("/", exporter);
+
+app.notFound((c) =>
+  c.html(
+    <Layout title="Not found">
+      <h1>Not found</h1>
+      <p>There is nothing at this address.</p>
+      <p><a class="btn" href="/">Back to the floor plan</a></p>
+    </Layout>,
+    404,
+  ),
+);
+
+// Never show the visitor a stack trace or database message; log it for `wrangler tail` instead.
+app.onError((err, c) => {
+  // Deliberate refusals (the CSRF check's 403) keep their own status; only unexpected failures become a 500 page.
+  if (err instanceof HTTPException) return err.getResponse();
+  console.error("unhandled error", c.req.method, new URL(c.req.url).pathname, err);
+  return c.html(
+    <Layout title="Something went wrong">
+      <h1>Something went wrong</h1>
+      <p>The request failed. Please try again; if it keeps happening, tell the owner.</p>
+      <p><a class="btn" href="/">Back to the floor plan</a></p>
+    </Layout>,
+    500,
+  );
+});
 
 export default app;

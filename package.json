@@ -8,6 +8,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "types": "wrangler types",
+    "e2e:install": "npm --prefix e2e install",
+    "e2e": "npm --prefix e2e test",
     "migrate:local": "wrangler d1 migrations apply manor-inventory --local"
   },
   "dependencies": {
