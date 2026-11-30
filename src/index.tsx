@@ -7,6 +7,8 @@ import { FLOORS, type Floor } from "./domain/rooms";
 import { listRooms, roomCounts, type PlanView } from "./repo/rooms";
 import { FLOORPLANS, renderFloorplan } from "./web/floorplan";
 import { FLOOR_LABEL, items } from "./web/items";
+import { exporter } from "./web/export";
+import { holidays } from "./web/holidays";
 import { labels } from "./web/labels";
 import { photos } from "./web/photos";
 import { Layout } from "./web/layout";
@@ -75,5 +77,7 @@ app.route("/", items);
 app.route("/", categories);
 app.route("/", photos);
 app.route("/", labels);
+app.route("/", holidays);
+app.route("/", exporter);
 
 export default app;

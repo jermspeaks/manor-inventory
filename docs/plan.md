@@ -4,7 +4,7 @@ Domain: [spec.md](spec.md). Design: [architecture.md](architecture.md). Each pha
 
 ## Status
 
-Phases 0 to 4 are done and deployed at `manor.05152024.xyz` (items, categories, floor plans, storage and display places, bulk put-away, photos). **Phase 5 (QR and labels) is built and tested locally, not yet deployed.** It needs no migration. Left for you: print one real label and scan it with a phone (the last item under Phase 5). Next: Phase 6 (search, holiday view, export).
+Phases 0 to 5 are done and deployed at `manor.05152024.xyz` (items, categories, floor plans, storage and display places, bulk put-away, photos, QR codes and labels). **Phase 6 (search, holidays, export) is built and tested locally, not yet deployed.** It needs no migration. Left for you: print a real label and scan it (Phase 5). Next: Phase 7 (hardening: end-to-end tests, review, backups).
 
 ## Phase 0: Decisions and cloud setup (S)
 - Resolve the remaining open questions in the spec (which staircase is which, second-floor sketch).
@@ -40,8 +40,10 @@ Phases 0 to 4 are done and deployed at `manor.05152024.xyz` (items, categories, 
 - Tests decode the generated QR with an independent reader (jsQR). In headless Chrome the QR was read back from rendered pixels at all three label sizes, from the item page and from a selection sheet, and print mode hides the header and toolbar.
 - **Still to do by hand:** print a label on real paper and scan it with your phone.
 
-## Phase 6: Search, holiday view, export (S)
-- Search by name and description (`LIKE` is fine at this size), sort options, holiday category filter, `/export.json`.
+## Phase 6: Search, holiday view, export (S) - done locally
+- Search matches name, notes, both spots, both room names and category names; each word (up to four) narrows the results. New "Recently added" sort. The label sheet uses the same search.
+- `/holidays`: per holiday category, how many items, how many are out, where they are out now and where the rest are stored (each a link into the filtered list), and one-tap Put out / Put away.
+- `/export.json`: a full backup (items with places, state, categories and photo key, plus categories and rooms), linked from every page footer. Built as JSON text inside D1 in chunks of 400 and stitched together, so it costs almost no Worker CPU. Verified across chunk boundaries with 1,000 items.
 
 ## Phase 7: Hardening and deploy (M)
 - Playwright e2e against `wrangler dev` with throwaway D1/R2: item CRUD, photo upload, floor plan navigation, access fails closed.

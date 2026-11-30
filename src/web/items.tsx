@@ -256,7 +256,7 @@ items.get("/items", async (c) => {
       {notice && <div class="notice">{notice}</div>}
       <form method="get" action="/items">
         <div class="row">
-          <input type="search" name="q" value={search ?? ""} placeholder="Search name or notes" style="flex:1 1 12rem" />
+          <input type="search" name="q" value={search ?? ""} placeholder="Search name, notes, room, spot, category" style="flex:1 1 12rem" />
           <select name="room" aria-label="Room">
             <option value="">All rooms</option>
             {FLOORS.map((floor) => (
@@ -284,6 +284,7 @@ items.get("/items", async (c) => {
           </select>
           <select name="sort" aria-label="Sort">
             <option value="updated" selected={sort === "updated"}>Recently updated</option>
+            <option value="created" selected={sort === "created"}>Recently added</option>
             <option value="name" selected={sort === "name"}>Name</option>
           </select>
         </div>

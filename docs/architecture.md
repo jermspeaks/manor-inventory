@@ -110,8 +110,9 @@ Each floor has an SVG whose room shapes carry `id="room-<slug>"`. The server inl
 | `GET /i/:code/edit`, `POST /i/:code` | Edit |
 | `POST /i/:code/delete` | Delete item and photo |
 | `GET/POST /categories` | List, create, rename, delete |
-| `GET /photos/:key` | Photo from R2 with long cache |
-| `GET /export.json` | Backup |
+| `GET /photos/:name` | Photo or thumbnail from R2 with long cache |
+| `GET /holidays` | Overview of each holiday category: counts, where out, where stored, bulk actions |
+| `GET /export.json` | Backup: items, categories, rooms (JSON download) |
 
 Items are addressed by `code`, so the QR URL is the canonical URL.
 
@@ -122,6 +123,10 @@ Items are addressed by `code`, so the QR URL is the canonical URL.
 **Scan a label.** The phone camera opens `/i/<code>`. Access either has a session or prompts once; the Worker verifies the JWT and renders the item with a link to its room on the plan.
 
 **Print labels.** Each label is an `<img>` pointing at `/i/:code/qr.svg`, not an inline SVG: generating a code costs about 0.4 ms of CPU, so 40 inline codes would pass the free plan's 10 ms limit, while 40 separate image requests each stay tiny and the browser caches them. The QR encodes `https://<host>/i/<code>`, where the origin is taken from the request but forced to https for any real host (a printed label cannot be reprinted; only localhost keeps http). Labels are black on white in every theme (scanners need contrast), sized in inches (small 1.75, medium 2.5, large 3.5), and the Print button waits for the images to load. `@media print` hides the header and toolbar. Selecting items in the list and choosing "Print labels for selected" is a plain GET to `/labels` with the checked `code` values.
+
+**Search.** `listItems` splits the text into at most four words; every word must match at least one of: item name, notes, storage spot, display spot, storage room name, display room name, or a category name (`LIKE` with `%`/`_` escaped; a table scan, which is fine for about 2,000 items and bills about that many rows). Bound parameters stay near 55 even with every filter on (category filter capped at 20, search at 4 words), well under D1's limit of 100.
+
+**Export.** `/export.json` builds each chunk of 400 items as one JSON string inside SQLite (`json_object`, `json_group_array`), strips the brackets and joins the chunks as text, so the Worker never parses or re-serialises the items (2,000 items would otherwise cost several ms of the 10 ms CPU budget). Chunks continue from the last item id, so none are skipped or repeated.
 
 **Put a category away.** On Categories, "Put all away" opens a confirm page that counts the items that are out; the POST runs one `UPDATE` over the category's items and redirects to the item list with a notice. "Put all out" does the same but only for items that have a display place and reports the rest as skipped.
 

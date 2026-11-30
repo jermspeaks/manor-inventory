@@ -114,7 +114,7 @@ export interface ItemFilters {
   state?: "out" | "stored";
   categoryIds?: number[];
   q?: string;
-  sort?: "updated" | "name";
+  sort?: "updated" | "name" | "created";
   page?: number;
 }
 
@@ -125,6 +125,13 @@ export interface ItemPage {
 }
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+export const MAX_SEARCH_TERMS = 4;
+
+/** Splits search text into at most four words. */
+export function searchTerms(q: string | undefined): string[] {
+  return (q ?? "").split(/\s+/).filter(Boolean).slice(0, MAX_SEARCH_TERMS);
+}
 
 /** Filtered, paginated list. Fetches one extra row to learn whether a next page exists. */
 export async function listItems(db: D1Database, f: ItemFilters): Promise<ItemPage> {
@@ -158,13 +165,20 @@ export async function listItems(db: D1Database, f: ItemFilters): Promise<ItemPag
     );
     params.push(...f.categoryIds, f.categoryIds.length);
   }
-  if (f.q) {
-    where.push("(i.name LIKE ? ESCAPE '\\' OR i.description LIKE ? ESCAPE '\\')");
-    const like = `%${escapeLike(f.q)}%`;
-    params.push(like, like);
+  // Every word must match somewhere: the name, notes, either spot, either room name, or a category name.
+  // At most 4 words, so the bound parameters stay far below D1's limit of 100.
+  for (const term of searchTerms(f.q)) {
+    const like = `%${escapeLike(term)}%`;
+    where.push(
+      `(i.name LIKE ? ESCAPE '\\' OR i.description LIKE ? ESCAPE '\\' OR i.storage_spot LIKE ? ESCAPE '\\' OR i.display_spot LIKE ? ESCAPE '\\'
+        OR sr.name LIKE ? ESCAPE '\\' OR dr.name LIKE ? ESCAPE '\\'
+        OR EXISTS (SELECT 1 FROM item_categories ic JOIN categories c ON c.id = ic.category_id WHERE ic.item_id = i.id AND c.name LIKE ? ESCAPE '\\'))`,
+    );
+    params.push(like, like, like, like, like, like, like);
   }
 
-  const order = f.sort === "name" ? "i.name COLLATE NOCASE, i.id" : "i.updated_at DESC, i.id DESC";
+  const order =
+    f.sort === "name" ? "i.name COLLATE NOCASE, i.id" : f.sort === "created" ? "i.created_at DESC, i.id DESC" : "i.updated_at DESC, i.id DESC";
   const page = Math.max(1, Math.floor(f.page ?? 1));
   const sql = `SELECT ${SUMMARY_COLUMNS} FROM ${SUMMARY_FROM}
     ${where.length ? "WHERE " + where.join(" AND ") : ""}

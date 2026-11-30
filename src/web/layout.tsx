@@ -14,6 +14,7 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system
 header { display: flex; gap: 1rem; align-items: center; padding: .75rem 1rem; border-bottom: 2px solid var(--muted); }
 header a { color: var(--accent); font-weight: 600; text-decoration: none; }
 main { max-width: 56rem; margin: 0 auto; padding: 1rem; }
+footer { max-width: 56rem; margin: 0 auto; padding: 1rem; font-size: .9rem; }
 h1 { margin: .25rem 0 1rem; font-size: 1.5rem; }
 a { color: var(--accent); }
 .muted { opacity: .75; font-size: .9rem; }
@@ -54,7 +55,7 @@ label.check { display: flex; gap: .5rem; align-items: center; font-weight: 400; 
 .label.sm { width: 1.75in; font-size: 9pt; } .label.md { width: 2.5in; font-size: 11pt; } .label.lg { width: 3.5in; font-size: 14pt; }
 .labels:has(.sm) { --lw: 1.75in; } .labels:has(.lg) { --lw: 3.5in; }
 @media print {
-  header, .noprint { display: none !important; }
+  header, footer, .noprint { display: none !important; }
   body { background: #fff; color: #000; }
   main { max-width: none; padding: 0; }
   .label { border: 1px dashed #aaa; }
@@ -95,10 +96,14 @@ export function Layout(props: { title: string; children?: Child }) {
         <header>
           <a href="/">Manor</a>
           <a href="/items">Items</a>
+          <a href="/holidays">Holidays</a>
           <a href="/categories">Categories</a>
           <a href="/new">+ Add item</a>
         </header>
         <main>{props.children}</main>
+        <footer class="noprint">
+          <a href="/export.json">Export all data (JSON)</a>
+        </footer>
       </body>
     </html>
   );

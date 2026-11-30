@@ -2,7 +2,7 @@
 
 A private house inventory for two people. Every item has a name, photo, notes, a system-generated QR code, a **storage place** (where it lives), an optional **display place** (where it is shown, for decorations and anything else that goes out), a state (put away or out on display), and any number of categories (holidays are categories). The house is shown as a drawn floor plan you can tap to see what is in each room. Deployed to Cloudflare on the free tier at `manor.05152024.xyz`.
 
-Status: v0.5 (2026-11-29). Storage vs display, photos, and QR codes with printable labels are built; search polish and export are still to come (see [plan.md](plan.md)).
+Status: v0.6 (2026-11-29). Everything in the feature list below is built; what remains is hardening and deployment checks (see [plan.md](plan.md)).
 
 ## Domain (ubiquitous language)
 
@@ -54,13 +54,13 @@ Stairwells are rooms too, so things stored on or under the stairs have a place. 
 ## Features
 
 1. **Floor plan (home screen)**: tabs for Basement, First, Second, and a toggle between **Right now** (items counted in the room they are in at the moment) and **Storage** (counted by storage place). Each room shows an item count; tapping a room lists its items.
-2. **Browse**: list items filtered by room (stored there, displayed there, right now, or either), state (out or put away), category (multi-select, all must match), with search over name and description and sort by name or recently updated. Each row shows Out or Stored and its current place.
+2. **Browse**: list items filtered by room (stored there, displayed there, right now, or either), state (out or put away), category (multi-select, all must match), with search over name, notes, spots, room names and category names (every word must match) and sort by recently updated, recently added or name. Each row shows Out or Stored and its current place.
 3. **Item page** (`/i/<code>`): photo, name, state, storage place, display place (each linking to the floor plan with the room highlighted), categories, description, QR, and a Put out / Put away button.
 4. **Add, edit, delete** items. The form has a "Where it is stored" section, a "Where it is displayed" section with an "out right now" checkbox, categories and notes. The browser converts the photo to WebP before upload.
 5. **Bulk put away / put out**: tick items in any list (or tick "select all") and put them away or out together, or put a whole category away or out from the Categories page (for example, everything Christmas after the holiday). Putting out skips, and reports, items that have no display place.
-6. **Categories**: create, rename, delete, bulk put away/out, and a holiday filter ("everything for Christmas, and where it is").
+6. **Categories and holidays**: create, rename, delete, bulk put away/out. A Holidays page shows each holiday category with how many items are out and where, how many are put away and where they are stored, and one-tap Put out / Put away ("everything for Christmas, and where it is").
 7. **QR labels**: the system generates an SVG QR code for every item (shown on the item page, downloadable). A printable label (QR, name, where it is stored, code in text) for one item in three sizes, and a print sheet for the current list, a page of it, or the items you ticked. A scanned label opens the item page, where Put out / Put away is one tap.
-8. **Export**: JSON of all items for backup (photos by key).
+8. **Export**: `/export.json` downloads all items, categories and rooms as JSON for backup (photos are referenced by key; they stay in R2).
 
 Out of scope for v1: multiple photos, quantities, purchase value or warranty, per-user permissions, in-app QR scanning (the phone camera is enough), editing floor-plan geometry in the UI, a history of when items went in and out.
 
